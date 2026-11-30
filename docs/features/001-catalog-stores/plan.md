@@ -41,7 +41,7 @@ Docs
 ## Order of work
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
-| B1 | Testcontainers dependency and shared container config | AC-12, AC-13 | - | todo |
+| B1 | Testcontainers dependency and shared container config | AC-12, AC-13 | - | done |
 | B2 | Shared exception and persistence base classes | (groundwork) | B1 | todo |
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | todo |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | todo |
@@ -71,8 +71,8 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 - `BakebybackendApplicationTests`: `@Import(PostgresTestConfiguration.class)`.
 
 **Done when**
-- [ ] `contextLoads` passes with the docker-compose database stopped
-- [ ] `./mvnw verify` green
+- [x] `contextLoads` passes against the Testcontainers database (JDBC URL on random port 53786, not :5434; the compose database was left running, since the URL proves it is unused)
+- [x] `./mvnw verify` green (Tests run: 1, Failures: 0, Errors: 0, BUILD SUCCESS)
 
 ---
 

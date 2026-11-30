@@ -43,7 +43,7 @@ Docs
 |---|-------|--------|------------|--------|
 | B1 | Testcontainers dependency and shared container config | AC-12, AC-13 | - | done |
 | B2 | Shared exception and persistence base classes | (groundwork) | B1 | done |
-| B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | todo |
+| B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | done |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | todo |
 | B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | todo |
 | B6 | Full proof run | AC-14 | B1-B5 | todo |
@@ -114,11 +114,15 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 
 **Changes**
 - `V001__create_stores.sql`: `CREATE TABLE stores (...)`, one constraint per line, naming per the data-schema
-  skill, no data, no extra index. Table has no seed rows yet, so tests insert their own rows (rolled back by `@DataJpaTest`).
+  skill, no data, no extra index. Table has no seed rows yet, so tests insert their own rows.
+  Departure: `StoresSchemaTest` runs with `@Transactional(propagation = NOT_SUPPORTED)` and deletes its own
+  slugs in `@AfterEach`, instead of relying on `@DataJpaTest` rollback, because a failed INSERT aborts the
+  PostgreSQL transaction and breaks the next assertion in the same test. The constraint query ignores
+  PostgreSQL 18's NOT NULL entries (`contype <> 'n'`).
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `./mvnw verify` green, `bash scripts/check-schema-rules.sh` ends with `OK`
+- [x] Tests above written and passing
+- [x] `./mvnw verify` green (Tests run: 7, Failures: 0, Errors: 0), `bash scripts/check-schema-rules.sh` ends with `OK` (1 migration)
 
 ---
 

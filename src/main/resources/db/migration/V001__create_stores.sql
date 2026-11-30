@@ -1,0 +1,23 @@
+CREATE TABLE stores (
+    id               BIGINT GENERATED ALWAYS AS IDENTITY,
+    name             VARCHAR(120)  NOT NULL,
+    slug             VARCHAR(120)  NOT NULL,
+    phone            VARCHAR(20)   NOT NULL,
+    address_line_1   VARCHAR(255)  NOT NULL,
+    address_line_2   VARCHAR(255)  NULL,
+    city             VARCHAR(100)  NOT NULL,
+    state            VARCHAR(100)  NOT NULL,
+    postal_code      VARCHAR(10)   NOT NULL,
+    latitude         NUMERIC(9, 6) NULL,
+    longitude        NUMERIC(9, 6) NULL,
+    pickup_enabled   BOOLEAN       NOT NULL DEFAULT TRUE,
+    delivery_enabled BOOLEAN       NOT NULL DEFAULT TRUE,
+    active           BOOLEAN       NOT NULL DEFAULT TRUE,
+    created_at       TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_at       TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    CONSTRAINT pk_stores PRIMARY KEY (id),
+    CONSTRAINT uq_stores_slug UNIQUE (slug),
+    CONSTRAINT ck_stores_slug_lowercase CHECK (slug = lower(slug)),
+    CONSTRAINT ck_stores_latitude CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT ck_stores_longitude CHECK (longitude BETWEEN -180 AND 180)
+);

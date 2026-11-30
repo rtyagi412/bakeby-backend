@@ -54,7 +54,7 @@ Before reporting any task done, run these and paste the output; don't say "shoul
 
 ## Architecture
 ```
-com.bakeby
+com.bakeby.bakebybackend
   catalog/   catalog, read-only API (controller, service, repository, entity, dto, mapper)
   customer/  sign-up/login, cart, checkout, orders (same layers)
   common/    exception, config, persistence (BaseEntity, BaseRepository), dto (ApiResponse), web (ApiPaths)

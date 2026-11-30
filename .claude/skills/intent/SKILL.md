@@ -30,4 +30,4 @@ Turn an originator's plain-language problem description into `intent.md`, using 
 
 4. **The originator corrects anything Claude misunderstood.** Show the draft, ask what is wrong or missing, and revise until they confirm. Ask specifically about anything you inferred; silence is not agreement.
 
-5. **Commit `intent.md` to the shared home.** After the originator approves, save it in the shared location the organization uses (repo root, or `intents/<slug>/` if the project has one) and commit it so author and timestamp join the record. Ask before committing or pushing. The product owner picks the idea up from there.
+5. **Commit `intent.md` to the shared home.** After the originator approves, save it only at `docs/features/<NNN>-<slug>/intent.md` (next free three-digit number, kebab-case slug, e.g. `docs/features/001-catalog-stores/intent.md`). Never write it to the repo root or anywhere else. Then commit it so author and timestamp join the record. Ask before committing or pushing. The product owner picks the idea up from there.

@@ -16,8 +16,8 @@ DB settings can be overridden with `DB_URL`, `DB_USERNAME` and `DB_PASSWORD`.
 ## Structure: a modular monolith
 
 ```
-com.bakeby
-├── BakebyApplication
+com.bakeby.bakebybackend
+├── BakebybackendApplication
 ├── catalog/                stores, categories, products, variants, allergens (seed data only)
 │   ├── controller/         REST endpoints  ──┐
 │   ├── service/            business logic  <─┘ ──┐

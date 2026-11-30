@@ -52,7 +52,7 @@ Also on the branch, from the two `chore` commits made before B1 (not part of the
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | done |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | done |
 | B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | done |
-| B6 | Full proof run | AC-14 | B1-B5 | in review |
+| B6 | Full proof run | AC-14 | B1-B5 | done |
 
 Start (before B1): create branch `feat/001-catalog-stores` from the current tree. The working tree already has
 uncommitted `scripts/check-*.sh`, the CLAUDE.md/README package edit, the intent skill edit and `docs/`.
@@ -198,7 +198,7 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 - None to code. Update block statuses and Done-when boxes in `plan.md`.
 
 **Done when**
-- [ ] Output of the four commands pasted in the PR description
+- [x] Output of the four commands pasted in the PR description (verify: Tests run: 14, Failures: 0, Errors: 0, BUILD SUCCESS, spotless clean; both rule scripts `OK`; final whole-branch review APPROVED)
 
 ## Risks
 - **Riskiest: Hibernate `validate` against the hand-written table (B5).** A length, precision or type mismatch

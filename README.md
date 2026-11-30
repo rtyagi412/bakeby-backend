@@ -5,7 +5,7 @@ Backend for Bakeby, a multi-store bakery ordering app. Java 25, Spring Boot 4.2,
 ## Run locally
 
 ```bash
-docker compose up -d        # PostgreSQL 18 on localhost:5432 (db/user/password: bakeby)
+docker compose up -d        # PostgreSQL 18 on localhost:5434 (db/user/password: bakeby)
 ./mvnw spring-boot:run      # Windows: mvnw.cmd spring-boot:run
 ./mvnw verify               # format check + tests (the app context test needs Docker)
 ./mvnw spotless:apply       # format code

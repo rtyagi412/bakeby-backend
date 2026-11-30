@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: bakeby
+      POSTGRES_USER: ${DB_USERNAME:-bakeby}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-bakeby}
+    ports:
+      - "5434:5432"
+    volumes:
+      - bakeby-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d bakeby"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  bakeby-pgdata:

@@ -42,7 +42,7 @@ Docs
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B1 | Testcontainers dependency and shared container config | AC-12, AC-13 | - | done |
-| B2 | Shared exception and persistence base classes | (groundwork) | B1 | todo |
+| B2 | Shared exception and persistence base classes | (groundwork) | B1 | done |
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | todo |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | todo |
 | B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | todo |
@@ -90,10 +90,11 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 - `ErrorCode`, `ResourceNotFoundException`, `BaseEntity`, `BaseRepository` as in spec section 4. `BaseEntity` uses
   Hibernate `@CreationTimestamp` and `@UpdateTimestamp` on `Instant` fields, `@GeneratedValue(strategy = IDENTITY)`
   on `Long id`, `@Getter` only. `BaseRepository<T, ID>` extends `JpaRepository<T, ID>` with the default method.
+  Departure: `BaseEntity` is declared `abstract` so it cannot be instantiated; accepted by the reviewer.
 
 **Done when**
-- [ ] Test above passing
-- [ ] `./mvnw verify` green, `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] Test above passing
+- [x] `./mvnw verify` green (Tests run: 2, Failures: 0, Errors: 0), `bash scripts/check-api-rules.sh` ends with `OK` (5 files checked)
 
 ---
 

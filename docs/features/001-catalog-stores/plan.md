@@ -37,6 +37,12 @@ Tests (`src/test/java/com/bakeby/bakebybackend/`)
 
 Docs
 - `docs/features/001-catalog-stores/plan.md` (new, updated per block).
+- `docs/features/001-catalog-stores/{intent,spec}.md` (new).
+
+Also on the branch, from the two `chore` commits made before B1 (not part of the feature code):
+- `scripts/check-api-rules.sh`, `scripts/check-schema-rules.sh` (new)
+- `.claude/agents/{implementer,tester,reviewer,verifier}.md` (new)
+- `.claude/skills/intent/SKILL.md`, `CLAUDE.md`, `README.md` (changed: package root and intent location)
 
 ## Order of work
 | # | Block | Covers | Depends on | Status |
@@ -46,7 +52,7 @@ Docs
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | done |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | done |
 | B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | done |
-| B6 | Full proof run | AC-14 | B1-B5 | todo |
+| B6 | Full proof run | AC-14 | B1-B5 | in review |
 
 Start (before B1): create branch `feat/001-catalog-stores` from the current tree. The working tree already has
 uncommitted `scripts/check-*.sh`, the CLAUDE.md/README package edit, the intent skill edit and `docs/`.

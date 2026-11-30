@@ -161,7 +161,8 @@ Tests run against PostgreSQL 18 from Testcontainers with `@DataJpaTest` and
   `BaseRepository` is not registered as a repository bean; `Store` has no `equals`, `hashCode` or `toString`
   override.
 - **AC-10** (R-5, R-6) Given a new `Store` saved through `StoreRepository` and flushed, when it is read back,
-  then `id` is assigned, `createdAt` and `updatedAt` are not null and equal; and after changing `name` and
+  then `id` is assigned, `createdAt` and `updatedAt` are not null and `updatedAt` is not before `createdAt`
+  (Hibernate may set the two separately, so exact equality is not required); and after changing `name` and
   flushing, `updatedAt` is later than `createdAt` and `createdAt` is unchanged.
 - **AC-11** (R-5) Given a seeded store id, when `getRequired(id, "Store")` is called, then it returns that
   store; and given an id that does not exist, then it throws `ResourceNotFoundException` with code

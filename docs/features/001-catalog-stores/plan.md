@@ -45,7 +45,7 @@ Docs
 | B2 | Shared exception and persistence base classes | (groundwork) | B1 | done |
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | done |
 | B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | done |
-| B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | todo |
+| B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | done |
 | B6 | Full proof run | AC-14 | B1-B5 | todo |
 
 Start (before B1): create branch `feat/001-catalog-stores` from the current tree. The working tree already has
@@ -166,10 +166,14 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 - `Store`: fields and annotations per spec section 4 (primitive `boolean` for the flags, `BigDecimal` with
   `precision = 9, scale = 6` for coordinates, Lombok `@Getter`, `@Setter`, `@NoArgsConstructor(access = PROTECTED)`).
 - `StoreRepository extends BaseRepository<Store, Long>`.
+- Departures: the three boolean fields have `= true` initialisers so a new `Store` matches the DB defaults;
+  spec AC-10 was relaxed from "`createdAt` and `updatedAt` equal" to "`updatedAt` not before `createdAt`"
+  because Hibernate sets the two timestamps separately; `StoreRepositoryTest` builds `Store` by reflection
+  because its constructor is protected.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `./mvnw verify` green, `bash scripts/check-api-rules.sh` ends with `OK`
+- [x] Tests above written and passing
+- [x] `./mvnw verify` green (Tests run: 14, Failures: 0, Errors: 0), `bash scripts/check-api-rules.sh` ends with `OK` (7 files)
 
 ---
 

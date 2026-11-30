@@ -44,7 +44,7 @@ Docs
 | B1 | Testcontainers dependency and shared container config | AC-12, AC-13 | - | done |
 | B2 | Shared exception and persistence base classes | (groundwork) | B1 | done |
 | B3 | `stores` schema migration | AC-2, AC-3, AC-5, AC-8, AC-15 | B1 | done |
-| B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | todo |
+| B4 | Seed migration | AC-1, AC-4, AC-6 | B3 | done |
 | B5 | `Store` entity and repository | AC-7, AC-9, AC-10, AC-11 | B2, B4 | todo |
 | B6 | Full proof run | AC-14 | B1-B5 | todo |
 
@@ -139,11 +139,13 @@ Commit them first as `chore: add rule scripts and feature 001 docs` (ask the use
 | `duplicateSlugIsRejected` | same | AC-4: insert `bakeby-bandra` again, message names `uq_stores_slug` |
 
 **Changes**
-- `V010__seed_stores.sql`: three `INSERT`s, columns named explicitly, no `id` or timestamps, data only.
+- `V010__seed_stores.sql`: one multi-row `INSERT` of the three stores, columns named explicitly, no `id`,
+  timestamps or `active`, data only. `StoreSeedTest` also runs without a transaction (like `StoresSchemaTest`), so
+  any later test that commits rows to `stores` must clean up, or the "exactly 3 stores" assertion breaks.
 
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `./mvnw verify` green, `bash scripts/check-schema-rules.sh` ends with `OK`
+- [x] Tests above written and passing
+- [x] `./mvnw verify` green (Tests run: 10, Failures: 0, Errors: 0), `bash scripts/check-schema-rules.sh` ends with `OK` (2 migrations)
 
 ---
 

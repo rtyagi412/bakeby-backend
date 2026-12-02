@@ -18,7 +18,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 **common**
 - `…/common/persistence/BaseEntity.java` (changed: UUID id, DB-default timestamps)
 - `…/common/persistence/BaseRepository.java` (unchanged; the staged deletion was undone)
-- `…/common/exception/ErrorCode.java` (changed in B2; unchanged in B1)
+- `…/common/exception/ErrorCode.java` (changed in B2)
 - `…/common/exception/ResourceNotFoundException.java` (unchanged; the staged deletion was undone)
 - `…/common/exception/ErrorDetails.java` (new)
 - `…/common/exception/GlobalExceptionHandler.java` (new)
@@ -69,7 +69,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 |---|-------|--------|------------|--------|
 | B0 | Commit the docs and the owner's rework baseline | - | - | done |
 | B1 | Migrations and read-only persistence on the UUID schema; old tests rewritten | AC-15, AC-16, AC-17, AC-18, AC-19 | B0 | done |
-| B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | todo |
+| B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | done |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | todo |
 | B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | todo |
 | B5 | Full proof run and app check | AC-14 | B4 | todo |
@@ -172,9 +172,20 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
   - `authorizeHttpRequests`: the one allow-list `PUBLIC_GET = { ApiPaths.V1 + "/stores" }` for `HttpMethod.GET` (no controller exists yet, so it is a 401→404 path until B3), then `anyRequest().authenticated()`.
 - `ApiPaths`: `public static final String V1 = "/api/v1";`.
 
+**Deviations (accepted):**
+1. The `ResourceNotFoundException` 404 uses the fixed detail "The requested resource was not found." and does not echo the message or the id (api-endpoint: no ids in error text).
+2. Fix round 2 added `@ExceptionHandler({NoResourceFoundException, NoHandlerFoundException})` → 404 `RESOURCE_NOT_FOUND`, logged at debug level. Without it, the catch-all turned unknown routes into 500.
+3. The tester added extra tests: `SecurityConfigTest.postToStoresWithoutTokenIs401`, `SecurityConfigTest.publicStoresRouteIsNotBlockedWithoutToken` (404 until B3; B3 changes it to 200), and `GlobalExceptionHandlerTest.authenticationErrorIs401`, `typeMismatchBindErrorIs400WithoutRejectedValue` and `constraintBindErrorIs400WithConstraintMessage`.
+
+**Known follow-ups (not in this feature's spec):**
+- 405, 415 and unreadable-body errors still return 500 `INTERNAL_ERROR`.
+- The entry point ignores a null `ModelAndView` (for example `Accept: text/html` only).
+- The generated in-memory user is still logged.
+- There is no `AccessDeniedHandler`/`FORBIDDEN` yet; that belongs with JWT.
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `check-api-rules.sh` `OK`; `./mvnw verify` green
+- [x] Tests above written and passing (20 tests, 0 failures; 2 implement rounds, review APPROVED)
+- [x] `check-api-rules.sh` `OK`; `./mvnw verify` green
 
 ---
 

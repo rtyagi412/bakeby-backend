@@ -9,17 +9,17 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 
 **Migrations**
 - `src/main/resources/db/migration/V001__create_stores.sql` (changed, the owner's rework, kept as is)
-- `src/main/resources/db/migration/V001__seed_stores.sql` → `V002__seed_stores.sql` (renamed, content unchanged)
+- `src/main/resources/db/migration/V002__seed_stores.sql` (new: the owner's uncommitted `V001__seed_stores.sql`, renamed with `git mv` and content unchanged; git records it as added because the V001 seed was never committed)
 - `src/main/resources/db/migration/V010__seed_stores.sql` (deleted, already staged)
 
 **Build**
 - `pom.xml` (changed: MapStruct)
 
 **common**
-- `…/common/persistence/BaseEntity.java` (new, replaces the deleted file)
-- `…/common/persistence/BaseRepository.java` (new, same content as the deleted file)
-- `…/common/exception/ErrorCode.java` (new, replaces the deleted file)
-- `…/common/exception/ResourceNotFoundException.java` (new, same content as the deleted file)
+- `…/common/persistence/BaseEntity.java` (changed: UUID id, DB-default timestamps)
+- `…/common/persistence/BaseRepository.java` (unchanged; the staged deletion was undone)
+- `…/common/exception/ErrorCode.java` (changed in B2; unchanged in B1)
+- `…/common/exception/ResourceNotFoundException.java` (unchanged; the staged deletion was undone)
 - `…/common/exception/ErrorDetails.java` (new)
 - `…/common/exception/GlobalExceptionHandler.java` (new)
 - `…/common/config/SecurityConfig.java` (new)
@@ -32,8 +32,8 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 - `…/common/validation/SafeTextValidator.java` (new)
 
 **catalog**
-- `…/catalog/entity/Store.java` (new, replaces the deleted file)
-- `…/catalog/repository/StoreRepository.java` (new, replaces the deleted file)
+- `…/catalog/entity/Store.java` (changed: new schema, `@Immutable`)
+- `…/catalog/repository/StoreRepository.java` (changed: `UUID` id)
 - `…/catalog/repository/StoreSpecifications.java` (new)
 - `…/catalog/dto/StoreQuery.java` (new)
 - `…/catalog/dto/StoreResponse.java` (new)
@@ -68,7 +68,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B0 | Commit the docs and the owner's rework baseline | - | - | done |
-| B1 | Migrations and read-only persistence on the UUID schema; old tests rewritten | AC-15, AC-16, AC-17, AC-18, AC-19 | B0 | todo |
+| B1 | Migrations and read-only persistence on the UUID schema; old tests rewritten | AC-15, AC-16, AC-17, AC-18, AC-19 | B0 | done |
 | B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | todo |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | todo |
 | B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | todo |
@@ -137,10 +137,12 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
 - `auth-security` skill: fix the "Spring Security not in pom.xml yet" line (C-5).
 - Tests: rewrite the three store tests as above. Reset the local database (`docker compose down -v && docker compose up -d`, C-4) before running the app.
 
+**Deviation (accepted, the planned fallback):** with only `columnDefinition = "CHAR(2)"`, Hibernate validation failed: `found [bpchar (Types#CHAR)], but expecting [char(2) (Types#VARCHAR)]`. `Store.countryCode` therefore also carries `@JdbcTypeCode(SqlTypes.CHAR)`. Also note that a stale `target/classes/db/migration` holding the old seed files causes "more than one migration with version 001", so run `./mvnw clean` once after pulling.
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
-- [ ] `./mvnw verify` green
+- [x] Tests above written and passing (12 tests, 0 failures; review APPROVED in 1 round)
+- [x] `bash scripts/check-schema-rules.sh` and `bash scripts/check-api-rules.sh` end with `OK`
+- [x] `./mvnw verify` green
 
 ---
 

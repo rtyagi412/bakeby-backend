@@ -1,28 +1,27 @@
 package com.bakeby.bakebybackend.common.persistence;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
 import java.time.Instant;
+import java.util.UUID;
 import lombok.Getter;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 
+/**
+ * Base for all entities. The database owns the id ({@code DEFAULT uuidv7()}) and the audit
+ * timestamps ({@code DEFAULT now()}), so none of them is generated or written by Hibernate.
+ */
 @Getter
 @MappedSuperclass
 public abstract class BaseEntity {
 
   @Id
-  @GeneratedValue(strategy = GenerationType.IDENTITY)
-  private Long id;
+  @Column(name = "id", nullable = false, updatable = false)
+  private UUID id;
 
-  @CreationTimestamp
-  @Column(name = "created_at", nullable = false, updatable = false)
+  @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
   private Instant createdAt;
 
-  @UpdateTimestamp
-  @Column(name = "updated_at", nullable = false)
+  @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
   private Instant updatedAt;
 }

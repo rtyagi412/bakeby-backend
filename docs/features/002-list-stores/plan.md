@@ -70,7 +70,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 | B0 | Commit the docs and the owner's rework baseline | - | - | done |
 | B1 | Migrations and read-only persistence on the UUID schema; old tests rewritten | AC-15, AC-16, AC-17, AC-18, AC-19 | B0 | done |
 | B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | done |
-| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | todo |
+| B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | done |
 | B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | todo |
 | B5 | Full proof run and app check | AC-14 | B4 | todo |
 
@@ -226,9 +226,20 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
   - debug log: page, size and result count only.
 - `StoreController` (`@RestController @RequestMapping(ApiPaths.V1 + "/stores")`): `@GetMapping public ApiResponse<List<StoreResponse>> listStores(@Valid @ModelAttribute StoreQuery query)` returns `ApiResponse.ofPage(storeService.listStores(query))`.
 
+**Deviations (accepted):**
+1. `StoreService` passes `isActive()` straight to `findAll`, not via `where(...)`.
+2. `StoreQuery` exposes the public constants `DEFAULT_PAGE`/`DEFAULT_SIZE`.
+3. `SecurityConfigTest` gained `@MockitoBean StoreService`, and `publicStoresRouteIsNotBlockedWithoutToken` now expects 200 (it expected 404 before the route existed).
+4. Extra tests:
+   - `StoreListFlowTest.cyberCityItemHasSeedValues` and `rejectsOversizedPageEndToEnd`;
+   - `StoreControllerTest.bindsPagingParametersWithDefaults`;
+   - `StoreServiceTest.storeQueryDefaultsMissingPagingValues`.
+
+`page=abc` and `size=101` both arrive as `MethodArgumentNotValidException` and are handled by `handleBind`. `GlobalExceptionHandler` was unchanged.
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `check-api-rules.sh` `OK`; `./mvnw verify` green
+- [x] Tests above written and passing (35 tests, 0 failures; 1 round, review APPROVED)
+- [x] `check-api-rules.sh` `OK`; `./mvnw verify` green
 
 ---
 

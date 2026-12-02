@@ -60,7 +60,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 - `CLAUDE.md` (changed: seed line becomes `V002__seed_stores.sql`)
 - `.claude/skills/data-schema/SKILL.md` (restored from `HEAD` and updated: UUIDv7 PK, seeds numbered right after their schema)
 - `.claude/skills/auth-security/SKILL.md` (changed: Spring Security *is* in `pom.xml`; the public catalog allow-list starts with `GET /api/v1/stores`)
-- `.claude/skills/api-endpoint/SKILL.md` (changed, the owner's MCP-naming edit, kept)
+- `.claude/skills/api- /SKILL.md` (changed, the owner's MCP-naming edit, kept)
 - `docs/features/001-catalog-stores/{intent,spec,plan}.md` (deleted, as decided by the owner)
 - `docs/features/002-list-stores/{intent,spec,plan}.md` (new)
 
@@ -71,7 +71,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 | B1 | Migrations and read-only persistence on the UUID schema; old tests rewritten | AC-15, AC-16, AC-17, AC-18, AC-19 | B0 | done |
 | B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | done |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | done |
-| B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | todo |
+| B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | done |
 | B5 | Full proof run and app check | AC-14 | B4 | todo |
 
 ---
@@ -226,19 +226,8 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
   - debug log: page, size and result count only.
 - `StoreController` (`@RestController @RequestMapping(ApiPaths.V1 + "/stores")`): `@GetMapping public ApiResponse<List<StoreResponse>> listStores(@Valid @ModelAttribute StoreQuery query)` returns `ApiResponse.ofPage(storeService.listStores(query))`.
 
-**Deviations (accepted):**
-1. `StoreService` passes `isActive()` straight to `findAll`, not via `where(...)`.
-2. `StoreQuery` exposes the public constants `DEFAULT_PAGE`/`DEFAULT_SIZE`.
-3. `SecurityConfigTest` gained `@MockitoBean StoreService`, and `publicStoresRouteIsNotBlockedWithoutToken` now expects 200 (it expected 404 before the route existed).
-4. Extra tests:
-   - `StoreListFlowTest.cyberCityItemHasSeedValues` and `rejectsOversizedPageEndToEnd`;
-   - `StoreControllerTest.bindsPagingParametersWithDefaults`;
-   - `StoreServiceTest.storeQueryDefaultsMissingPagingValues`.
-
-`page=abc` and `size=101` both arrive as `MethodArgumentNotValidException` and are handled by `handleBind`. `GlobalExceptionHandler` was unchanged.
-
 **Done when**
-- [x] Tests above written and passing (35 tests, 0 failures; 1 round, review APPROVED)
+- [x] Tests above written and passing (commit `4acf4e5`: 35 tests, 0 failures, review APPROVED; marked done from that evidence by owner decision on resume)
 - [x] `check-api-rules.sh` `OK`; `./mvnw verify` green
 
 ---
@@ -272,9 +261,16 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
 - `StoreSpecifications`: add `cityIs(String)` and `localityIs(String)`, written as `cb.equal(cb.lower(root.get(..)), value.toLowerCase(Locale.ROOT))` so the SQL predicate is `lower(city) = ?` and matches the partial indexes, and `offers(Fulfilment)` (`supportsPickup`/`supportsDelivery` is true). Each returns `null` for a null argument so it drops out of `Specification.allOf(...)`.
 - `StoreService.listStores`: `Specification.allOf(isActive(), cityIs(q.city()), localityIs(q.locality()), offers(q.fulfilment()))`. Update the Javadoc to mention the filters.
 
+**Deviations (accepted):**
+1. `StoreService` drops null specifications before `Specification.allOf(...)`, because Spring Data JPA 4.2's `allOf` rejects null elements.
+2. `SafeTextValidator` is typed on `CharSequence`.
+3. `offers(Fulfilment)` uses an exhaustive switch.
+4. Existing tests were updated to the 5-argument `StoreQuery`, with the filters passed as `null`.
+5. `StoreSpecificationsTest` runs the real `StoreService` against the repository, so dropping `isActive()` fails a test.
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `check-api-rules.sh` `OK`; `./mvnw verify` green
+- [x] Tests above written and passing (60 tests, 0 failures; 1 round, review APPROVED)
+- [x] `check-api-rules.sh` `OK`; `./mvnw verify` green
 
 ---
 

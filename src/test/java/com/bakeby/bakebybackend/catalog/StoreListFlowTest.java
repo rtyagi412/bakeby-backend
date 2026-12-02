@@ -110,6 +110,21 @@ class StoreListFlowTest {
   }
 
   @Test
+  @DisplayName("AC-5: city=Mumbai -> 200 with empty data and page {0,20,0,0}")
+  void emptyFilterResultIs200() throws Exception {
+    mockMvc
+        .perform(get(STORES).param("city", "Mumbai"))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.data").isEmpty())
+        .andExpect(jsonPath("$.page.number").value(0))
+        .andExpect(jsonPath("$.page.size").value(20))
+        .andExpect(jsonPath("$.page.totalElements").value(0))
+        .andExpect(jsonPath("$.page.totalPages").value(0));
+  }
+
+  @Test
   @DisplayName("AC-11 (end to end): size=101 -> 400 VALIDATION_FAILED naming size")
   void rejectsOversizedPageEndToEnd() throws Exception {
     mockMvc

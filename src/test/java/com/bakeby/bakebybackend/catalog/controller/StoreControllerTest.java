@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.bakeby.bakebybackend.catalog.dto.Fulfilment;
 import com.bakeby.bakebybackend.catalog.dto.StoreQuery;
 import com.bakeby.bakebybackend.catalog.dto.StoreResponse;
 import com.bakeby.bakebybackend.catalog.service.StoreService;
@@ -19,11 +20,14 @@ import com.bakeby.bakebybackend.common.exception.GlobalExceptionHandler;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -162,7 +166,8 @@ class StoreControllerTest {
 
     then(storeService).should(times(2)).listStores(captor.capture());
     assertThat(captor.getAllValues())
-        .containsExactly(new StoreQuery(0, 20), new StoreQuery(2, 100));
+        .containsExactly(
+            new StoreQuery(null, null, null, 0, 20), new StoreQuery(null, null, null, 2, 100));
   }
 
   @ParameterizedTest(name = "{0}={1} -> 400 naming {0}")
@@ -183,6 +188,60 @@ class StoreControllerTest {
             .andReturn();
 
     assertThat(result.getResponse().getContentAsString()).doesNotContain("abc");
+    then(storeService).shouldHaveNoInteractions();
+  }
+
+  @Test
+  @DisplayName("AC-5 / AC-6 / AC-7: city, locality and fulfilment bind into StoreQuery")
+  void bindsFilterParameters() throws Exception {
+    given(storeService.listStores(any(StoreQuery.class)))
+        .willReturn(new PageImpl<StoreResponse>(List.of(), PageRequest.of(0, 20), 0));
+    ArgumentCaptor<StoreQuery> captor = ArgumentCaptor.forClass(StoreQuery.class);
+
+    mockMvc
+        .perform(
+            get(STORES)
+                .param("city", "Gurugram")
+                .param("locality", "Sector 29")
+                .param("fulfilment", "PICKUP"))
+        .andExpect(status().isOk());
+
+    then(storeService).should().listStores(captor.capture());
+    assertThat(captor.getValue())
+        .isEqualTo(new StoreQuery("Gurugram", "Sector 29", Fulfilment.PICKUP, 0, 20));
+  }
+
+  static Stream<Arguments> badFilters() {
+    String longLocality = "a".repeat(101);
+    return Stream.of(
+        Arguments.of("city", "<script>alert(1)</script>", "alert(1)"),
+        Arguments.of("locality", longLocality, longLocality),
+        Arguments.of("city", "", "<script>"),
+        Arguments.of("city", "  ", "\"  \""),
+        Arguments.of("fulfilment", "pickup", "pickup"));
+  }
+
+  @ParameterizedTest(name = "{0}=''{1}'' -> 400 naming {0}")
+  @MethodSource("badFilters")
+  @DisplayName("AC-10: bad filter values are 400 VALIDATION_FAILED naming the parameter")
+  void rejectsBadFilters(String parameter, String value, String rejectedEcho) throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(get(STORES).param(parameter, value))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.detail").value("Request has invalid parameters."))
+            .andExpect(jsonPath("$.errors[*].field").value(Matchers.hasItem(parameter)))
+            .andExpect(jsonPath("$.data").doesNotExist())
+            .andReturn();
+
+    assertThat(result.getResponse().getContentAsString())
+        .doesNotContain("<script>")
+        .doesNotContain("script")
+        .doesNotContain("pickup")
+        .doesNotContain(rejectedEcho);
     then(storeService).shouldHaveNoInteractions();
   }
 }

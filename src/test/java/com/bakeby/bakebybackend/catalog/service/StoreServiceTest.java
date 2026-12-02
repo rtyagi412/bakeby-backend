@@ -85,7 +85,7 @@ class StoreServiceTest {
     given(storeMapper.toResponse(store)).willReturn(response);
     ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
 
-    Page<StoreResponse> result = storeService.listStores(new StoreQuery(2, 2));
+    Page<StoreResponse> result = storeService.listStores(new StoreQuery(null, null, null, 2, 2));
 
     then(storeRepository).should().findAll(any(Specification.class), pageable.capture());
     assertThat(pageable.getValue()).isEqualTo(expected);
@@ -101,11 +101,11 @@ class StoreServiceTest {
   @Test
   @DisplayName("AC-1: StoreQuery defaults a missing page to 0 and size to 20")
   void storeQueryDefaultsMissingPagingValues() {
-    StoreQuery query = new StoreQuery(null, null);
+    StoreQuery query = new StoreQuery(null, null, null, null, null);
 
     assertThat(query.page()).isEqualTo(StoreQuery.DEFAULT_PAGE).isZero();
     assertThat(query.size()).isEqualTo(StoreQuery.DEFAULT_SIZE).isEqualTo(20);
-    assertThat(new StoreQuery(3, 50).page()).isEqualTo(3);
-    assertThat(new StoreQuery(3, 50).size()).isEqualTo(50);
+    assertThat(new StoreQuery(null, null, null, 3, 50).page()).isEqualTo(3);
+    assertThat(new StoreQuery(null, null, null, 3, 50).size()).isEqualTo(50);
   }
 }

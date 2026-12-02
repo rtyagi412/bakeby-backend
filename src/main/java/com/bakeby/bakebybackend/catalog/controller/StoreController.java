@@ -22,7 +22,11 @@ public class StoreController {
 
   private final StoreService storeService;
 
-  /** Lists the active stores, sorted by name, a page at a time. Public: no token needed. */
+  /**
+   * Lists the active stores, sorted by name, a page at a time, optionally filtered by {@code city},
+   * {@code locality} (both exact, ignoring case) and {@code fulfilment} ({@code PICKUP} or {@code
+   * DELIVERY}). Public: no token needed.
+   */
   @GetMapping
   public ApiResponse<List<StoreResponse>> listStores(@Valid @ModelAttribute StoreQuery query) {
     return ApiResponse.ofPage(storeService.listStores(query));

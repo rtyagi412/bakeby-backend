@@ -72,7 +72,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 | B2 | Error envelope and default-deny security | - (groundwork, own checks) | B1 | done |
 | B3 | List active stores, paged, end to end | AC-1, AC-2, AC-3, AC-9, AC-11, AC-12, AC-13 | B2 | done |
 | B4 | Filters: city, locality, fulfilment | AC-4, AC-5, AC-6, AC-7, AC-8, AC-10 | B3 | done |
-| B5 | Full proof run and app check | AC-14 | B4 | todo |
+| B5 | Full proof run and app check | AC-14 | B4 | done |
 
 ---
 
@@ -267,6 +267,7 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
 3. `offers(Fulfilment)` uses an exhaustive switch.
 4. Existing tests were updated to the 5-argument `StoreQuery`, with the filters passed as `null`.
 5. `StoreSpecificationsTest` runs the real `StoreService` against the repository, so dropping `isActive()` fails a test.
+6. Final-review fix (round 1): the `StoreService` debug log now records the names of the filters that are set, the `fulfilment` value, page, size and count. This follows spec section 5 and replaces B3's "page, size and count only". City and locality values are never logged. The `StoreController.listStores` Javadoc names the filters.
 
 **Done when**
 - [x] Tests above written and passing (60 tests, 0 failures; 1 round, review APPROVED)
@@ -290,8 +291,14 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
   - `GET /api/v1/orders` → 401 `UNAUTHENTICATED`.
 - `/build-feature` final reviewer pass over `git diff origin/main...HEAD` and the verifier run.
 
+**Deviation (accepted):** the app check ran against a throwaway `postgres:18` container (port 55470, app on 8097), not the reset compose database. Resetting the compose database deletes the owner's local data, and port 8080 was held by another process. The proof is the same: Flyway applied 001 and 002 on an empty database, and all 11 calls matched spec sections 3 and 6.
+
 **Done when**
-- [ ] All output pasted in the PR description
+- [x] All output pasted in the PR description. Evidence:
+  - `./mvnw -B clean verify`: 60 tests, 0 failures, BUILD SUCCESS.
+  - Both rule scripts end with `OK`.
+  - The verifier's 11 live checks pass.
+  - The final review was APPROVED in round 2.
 
 ## Risks
 - **What could break:**

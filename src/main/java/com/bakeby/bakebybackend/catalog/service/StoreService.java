@@ -10,6 +10,7 @@ import com.bakeby.bakebybackend.catalog.dto.StoreResponse;
 import com.bakeby.bakebybackend.catalog.entity.Store;
 import com.bakeby.bakebybackend.catalog.mapper.StoreMapper;
 import com.bakeby.bakebybackend.catalog.repository.StoreRepository;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
@@ -42,12 +43,34 @@ public class StoreService {
         storeRepository
             .findAll(filtersFor(query), PageRequest.of(query.page(), query.size(), BY_NAME_THEN_ID))
             .map(storeMapper::toResponse);
-    log.debug(
-        "Listed stores: page={}, size={}, count={}",
-        query.page(),
-        query.size(),
-        stores.getNumberOfElements());
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "Listed stores: filters={}, fulfilment={}, page={}, size={}, count={}",
+          filterKeys(query),
+          query.fulfilment(),
+          query.page(),
+          query.size(),
+          stores.getNumberOfElements());
+    }
     return stores;
+  }
+
+  /**
+   * The names of the filters that are set, for logging. The city and locality values are free text
+   * from the client and are never logged; only the key names are.
+   */
+  private static List<String> filterKeys(StoreQuery query) {
+    List<String> keys = new ArrayList<>(3);
+    if (query.city() != null) {
+      keys.add("city");
+    }
+    if (query.locality() != null) {
+      keys.add("locality");
+    }
+    if (query.fulfilment() != null) {
+      keys.add("fulfilment");
+    }
+    return keys;
   }
 
   /**

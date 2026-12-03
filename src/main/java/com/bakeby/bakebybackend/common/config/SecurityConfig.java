@@ -20,8 +20,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-  /** The only routes anyone may call without a token, GET only. */
-  static final String[] PUBLIC_GET = {ApiPaths.V1 + "/stores"};
+  /**
+   * The only routes anyone may call without a token, GET only: the store list and the nearby-store
+   * search. Any other method on them still needs a token.
+   */
+  static final String[] PUBLIC_GET = {ApiPaths.V1 + "/stores", ApiPaths.V1 + "/stores/nearby"};
 
   private final RestAuthenticationEntryPoint authenticationEntryPoint;
 

@@ -1,5 +1,7 @@
 package com.bakeby.bakebybackend.catalog.controller;
 
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreQuery;
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreResponse;
 import com.bakeby.bakebybackend.catalog.dto.StoreQuery;
 import com.bakeby.bakebybackend.catalog.dto.StoreResponse;
 import com.bakeby.bakebybackend.catalog.service.StoreService;
@@ -30,5 +32,17 @@ public class StoreController {
   @GetMapping
   public ApiResponse<List<StoreResponse>> listStores(@Valid @ModelAttribute StoreQuery query) {
     return ApiResponse.ofPage(storeService.listStores(query));
+  }
+
+  /**
+   * Lists the active stores within {@code radiusKm} (default 5, at most 25) of {@code latitude},
+   * {@code longitude}, nearest first, each with its straight-line distance in km, a page at a time,
+   * optionally filtered by {@code fulfilment} ({@code PICKUP} or {@code DELIVERY}). Public: no
+   * token needed.
+   */
+  @GetMapping("/nearby")
+  public ApiResponse<List<NearbyStoreResponse>> listNearbyStores(
+      @Valid @ModelAttribute NearbyStoreQuery query) {
+    return ApiResponse.ofPage(storeService.listNearbyStores(query));
   }
 }

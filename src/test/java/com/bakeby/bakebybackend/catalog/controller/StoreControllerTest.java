@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.bakeby.bakebybackend.catalog.dto.Fulfilment;
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreQuery;
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreResponse;
 import com.bakeby.bakebybackend.catalog.dto.StoreQuery;
 import com.bakeby.bakebybackend.catalog.dto.StoreResponse;
 import com.bakeby.bakebybackend.catalog.service.StoreService;
@@ -243,5 +245,75 @@ class StoreControllerTest {
         .doesNotContain("pickup")
         .doesNotContain(rejectedEcho);
     then(storeService).shouldHaveNoInteractions();
+  }
+
+  @Test
+  @DisplayName(
+      "AC-7: nearby item has the 12 summary fields plus distanceKm (1 dp), no hidden fields,"
+          + " no echo of the request coordinates")
+  void nearbyItemHasExactFieldsAndNoCoordinatesEcho() throws Exception {
+    NearbyStoreResponse sector29 =
+        new NearbyStoreResponse(
+            UUID.fromString("0193a8f2-6c1e-7b3a-9d2e-4f5a6b7c8d9f"),
+            "Bake By – Sector 29",
+            "bake-by-sector-29",
+            "Shop 14, Main Market",
+            null,
+            "Sector 29",
+            "Gurugram",
+            "+91 124 5550 0101",
+            true,
+            true,
+            new BigDecimal("28.468500"),
+            new BigDecimal("77.063100"),
+            new BigDecimal("3.7"));
+    given(storeService.listNearbyStores(any(NearbyStoreQuery.class)))
+        .willReturn(new PageImpl<>(List.of(sector29), PageRequest.of(0, 20), 1));
+    List<String> nearbyFields =
+        Stream.concat(SUMMARY_FIELDS.stream(), Stream.of("distanceKm")).toList();
+    ArgumentCaptor<NearbyStoreQuery> captor = ArgumentCaptor.forClass(NearbyStoreQuery.class);
+
+    MvcResult result =
+        mockMvc
+            .perform(
+                get(STORES + "/nearby").param("latitude", "28.4595").param("longitude", "77.0266"))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.data.length()").value(1))
+            .andExpect(jsonPath("$.data[0].length()").value(13))
+            .andExpect(
+                jsonPath("$.data[0].keys()")
+                    .value(Matchers.containsInAnyOrder(nearbyFields.toArray())))
+            .andExpect(jsonPath("$.data[0].distanceKm").isNumber())
+            .andExpect(jsonPath("$.data[0].distanceKm").value(3.7))
+            .andExpect(jsonPath("$.data[0].name").value("Bake By – Sector 29"))
+            .andExpect(jsonPath("$.data[0].latitude").value(28.4685))
+            .andExpect(jsonPath("$.data[0].longitude").value(77.0631))
+            .andExpect(jsonPath("$.data[0].addressLine2").value(Matchers.nullValue()))
+            .andExpect(jsonPath("$.page.number").value(0))
+            .andExpect(jsonPath("$.page.size").value(20))
+            .andExpect(jsonPath("$.page.totalElements").value(1))
+            .andExpect(jsonPath("$.page.totalPages").value(1))
+            .andReturn();
+
+    String body = result.getResponse().getContentAsString();
+    assertThat(body)
+        .contains("\"distanceKm\":3.7")
+        .doesNotContainPattern("\"distanceKm\":-?\\d+\\.\\d{2,}")
+        .doesNotContain("28.4595")
+        .doesNotContain("77.0266")
+        .doesNotContain("radiusKm");
+    assertThat(FORBIDDEN_FIELDS)
+        .allSatisfy(name -> assertThat(body).doesNotContain("\"" + name + "\""));
+    then(storeService).should().listNearbyStores(captor.capture());
+    assertThat(captor.getValue())
+        .isEqualTo(
+            new NearbyStoreQuery(
+                new BigDecimal("28.4595"),
+                new BigDecimal("77.0266"),
+                new BigDecimal("5"),
+                null,
+                0,
+                20));
   }
 }

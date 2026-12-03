@@ -39,7 +39,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`; tes
 |---|-------|--------|------------|--------|
 | B0 | Commit intent, spec and plan | - | - | done |
 | B1 | Distance query in the repository | AC-4, AC-5, AC-6 | B0 | done |
-| B2 | Nearby stores endpoint, end to end | AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-13, AC-14, AC-15 | B1 | todo |
+| B2 | Nearby stores endpoint, end to end | AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-13, AC-14, AC-15 | B1 | done |
 | B3 | Input validation and location privacy | AC-10, AC-11, AC-12 | B2 | todo |
 | B4 | Full proof run and app check | AC-16 | B3 | todo |
 
@@ -145,9 +145,11 @@ Inserted test rows use codes/slugs `TST-*` / `tst-*` and are deleted in `@AfterE
 - `StoreController`: `@GetMapping("/nearby") public ApiResponse<List<NearbyStoreResponse>> listNearbyStores(@Valid @ModelAttribute NearbyStoreQuery query)` returning `ApiResponse.ofPage(...)`; Javadoc like `listStores`.
 - `SecurityConfig`: `PUBLIC_GET = {ApiPaths.V1 + "/stores", ApiPaths.V1 + "/stores/nearby"}`; update its Javadoc ("the only routes…").
 
+**Note:** the tester added one extra unit test, `StoreServiceTest.defaultRadiusAndDeliveryFlagReachTheRepository` (default radius 5 and the DELIVERY flag reach the repository).
+
 **Done when**
-- [ ] Tests above written and passing; all 002 tests unchanged and passing
-- [ ] `./mvnw verify` green, both rule scripts `OK`
+- [x] Tests above written and passing; all 002 tests unchanged and passing
+- [x] `./mvnw verify` green, both rule scripts `OK`
 
 ---
 

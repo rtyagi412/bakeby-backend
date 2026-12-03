@@ -5,14 +5,22 @@ import static com.bakeby.bakebybackend.catalog.repository.StoreSpecifications.is
 import static com.bakeby.bakebybackend.catalog.repository.StoreSpecifications.localityIs;
 import static com.bakeby.bakebybackend.catalog.repository.StoreSpecifications.offers;
 
+import com.bakeby.bakebybackend.catalog.dto.Fulfilment;
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreQuery;
+import com.bakeby.bakebybackend.catalog.dto.NearbyStoreResponse;
 import com.bakeby.bakebybackend.catalog.dto.StoreQuery;
 import com.bakeby.bakebybackend.catalog.dto.StoreResponse;
 import com.bakeby.bakebybackend.catalog.entity.Store;
 import com.bakeby.bakebybackend.catalog.mapper.StoreMapper;
+import com.bakeby.bakebybackend.catalog.repository.StoreDistance;
 import com.bakeby.bakebybackend.catalog.repository.StoreRepository;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +61,29 @@ public class StoreService {
           stores.getNumberOfElements());
     }
     return stores;
+  }
+
+  /**
+   * Lists the active Bake By stores within a radius of a location, nearest first, with each store's
+   * straight-line distance in kilometres, optionally only those offering pickup or delivery, a page
+   * at a time.
+   */
+  @Transactional(readOnly = true)
+  public Page<NearbyStoreResponse> listNearbyStores(NearbyStoreQuery query) {
+    Page<StoreDistance> rows =
+        storeRepository.findNearby(
+            query.latitude(),
+            query.longitude(),
+            query.radiusKm(),
+            query.fulfilment() == Fulfilment.PICKUP,
+            query.fulfilment() == Fulfilment.DELIVERY,
+            PageRequest.of(query.page(), query.size()));
+    List<UUID> ids = rows.map(StoreDistance::getId).getContent();
+    Map<UUID, Store> stores =
+        storeRepository.findAllById(ids).stream()
+            .collect(Collectors.toMap(Store::getId, Function.identity()));
+    return rows.map(
+        row -> storeMapper.toNearbyResponse(stores.get(row.getId()), row.getDistanceKm()));
   }
 
   /**

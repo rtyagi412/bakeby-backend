@@ -213,4 +213,25 @@ class NearbyStoresFlowTest {
         .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"))
         .andExpect(jsonPath("$.data").doesNotExist());
   }
+
+  @Test
+  @DisplayName("AC-10: radiusKm=0 end to end -> 400 VALIDATION_FAILED naming radiusKm, no echo")
+  void rejectsZeroRadiusEndToEnd() throws Exception {
+    String body =
+        mockMvc
+            .perform(nearbyFromExamplePoint().param("radiusKm", "0"))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.detail").value("Request has invalid parameters."))
+            .andExpect(jsonPath("$.errors.length()").value(1))
+            .andExpect(jsonPath("$.errors[0].field").value("radiusKm"))
+            .andExpect(jsonPath("$.data").doesNotExist())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    assertThat(body).doesNotContain(LATITUDE).doesNotContain(LONGITUDE).doesNotContain("\"0\"");
+  }
 }

@@ -316,4 +316,98 @@ class StoreControllerTest {
                 0,
                 20));
   }
+
+  private static final String NEARBY = STORES + "/nearby";
+
+  static Stream<Arguments> invalidNearbyInput() {
+    return Stream.of(
+        Arguments.of("latitude", "longitude=77.0266", "77.0266"),
+        Arguments.of("longitude", "latitude=28.4595", "28.4595"),
+        Arguments.of("latitude", "latitude=90.000001&longitude=77.0266", "90.000001"),
+        Arguments.of("latitude", "latitude=-91&longitude=77.0266", "-91"),
+        Arguments.of("longitude", "latitude=28.4595&longitude=180.5", "180.5"),
+        Arguments.of("latitude", "latitude=abc&longitude=77.0266", "abc"),
+        Arguments.of("latitude", "latitude=NaN&longitude=77.0266", "NaN"),
+        Arguments.of("longitude", "latitude=28.4595&longitude=Infinity", "Infinity"),
+        Arguments.of("latitude", "latitude=28.123456789&longitude=77.0266", "28.123456789"),
+        Arguments.of("latitude", "latitude=1e3&longitude=77.0266", "1e3"),
+        Arguments.of("radiusKm", "latitude=28.4595&longitude=77.0266&radiusKm=0", "\"0\""),
+        Arguments.of("radiusKm", "latitude=28.4595&longitude=77.0266&radiusKm=-1", "-1"),
+        Arguments.of("radiusKm", "latitude=28.4595&longitude=77.0266&radiusKm=25.001", "25.001"),
+        Arguments.of("radiusKm", "latitude=28.4595&longitude=77.0266&radiusKm=1.2345", "1.2345"),
+        Arguments.of(
+            "fulfilment", "latitude=28.4595&longitude=77.0266&fulfilment=pickup", "pickup"),
+        Arguments.of("size", "latitude=28.4595&longitude=77.0266&size=101", "101"),
+        Arguments.of("page", "latitude=28.4595&longitude=77.0266&page=-1", "-1"));
+  }
+
+  @ParameterizedTest(name = "{1} -> 400 naming {0}")
+  @MethodSource("invalidNearbyInput")
+  @DisplayName(
+      "AC-10: invalid nearby input is 400 VALIDATION_FAILED naming the parameter, no value echoed,"
+          + " service never called")
+  void nearbyRejectsInvalidInput(String field, String queryString, String rejectedText)
+      throws Exception {
+    MvcResult result =
+        mockMvc
+            .perform(get(NEARBY + "?" + queryString))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.detail").value("Request has invalid parameters."))
+            .andExpect(jsonPath("$.errors[*].field").value(Matchers.hasItem(field)))
+            .andExpect(
+                jsonPath("$.errors[0].keys()")
+                    .value(Matchers.containsInAnyOrder("field", "message")))
+            .andExpect(jsonPath("$.data").doesNotExist())
+            .andReturn();
+
+    assertThat(result.getResponse().getContentAsString())
+        .doesNotContain(rejectedText)
+        .doesNotContain("28.4595")
+        .doesNotContain("77.0266")
+        .doesNotContain("rejectedValue");
+    then(storeService).shouldHaveNoInteractions();
+  }
+
+  @ParameterizedTest(name = "latitude={0}, longitude={1}, radiusKm={2} -> 200")
+  @CsvSource({
+    "90, 77.0266, 5",
+    "-90, 77.0266, 5",
+    "28.4595, 180, 5",
+    "28.4595, -180, 5",
+    "28.4595, 77.0266, 25",
+    "28.4595, 77.0266, 0.001",
+    "28.4595, 77.0266, 5e0"
+  })
+  @DisplayName("AC-11: inclusive coordinate bounds and radiusKm 25 / 0.001 are accepted with 200")
+  void nearbyAcceptsBoundaryValues(String latitude, String longitude, String radiusKm)
+      throws Exception {
+    given(storeService.listNearbyStores(any(NearbyStoreQuery.class)))
+        .willReturn(new PageImpl<NearbyStoreResponse>(List.of(), PageRequest.of(0, 20), 0));
+    ArgumentCaptor<NearbyStoreQuery> captor = ArgumentCaptor.forClass(NearbyStoreQuery.class);
+
+    mockMvc
+        .perform(
+            get(NEARBY)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("radiusKm", radiusKm))
+        .andExpect(status().isOk())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+        .andExpect(jsonPath("$.data").isArray())
+        .andExpect(jsonPath("$.errors").doesNotExist());
+
+    then(storeService).should().listNearbyStores(captor.capture());
+    assertThat(captor.getValue())
+        .isEqualTo(
+            new NearbyStoreQuery(
+                new BigDecimal(latitude),
+                new BigDecimal(longitude),
+                new BigDecimal(radiusKm),
+                null,
+                0,
+                20));
+  }
 }

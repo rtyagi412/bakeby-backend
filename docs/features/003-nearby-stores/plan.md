@@ -26,6 +26,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`; tes
 **Tests**
 - `catalog/repository/StoreNearbyQueryTest.java` (new)
 - `catalog/NearbyStoresFlowTest.java` (new)
+- `catalog/NearbyStoresPrivacyTest.java` (new, B3: the AC-12 log-capture test)
 - `catalog/controller/StoreControllerTest.java` (changed)
 - `catalog/service/StoreServiceTest.java` (changed)
 - `common/config/SecurityConfigTest.java` (changed)
@@ -40,7 +41,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`; tes
 | B0 | Commit intent, spec and plan | - | - | done |
 | B1 | Distance query in the repository | AC-4, AC-5, AC-6 | B0 | done |
 | B2 | Nearby stores endpoint, end to end | AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-13, AC-14, AC-15 | B1 | done |
-| B3 | Input validation and location privacy | AC-10, AC-11, AC-12 | B2 | todo |
+| B3 | Input validation and location privacy | AC-10, AC-11, AC-12 | B2 | done |
 | B4 | Full proof run and app check | AC-16 | B3 | todo |
 
 ---
@@ -164,7 +165,7 @@ Inserted test rows use codes/slugs `TST-*` / `tst-*` and are deleted in `@AfterE
 | `StoreControllerTest.nearbyRejectsInvalidInput` (`@ParameterizedTest`, one case per AC-10 input) | `@WebMvcTest` | AC-10: 400 `ErrorDetails`, `code` `VALIDATION_FAILED`, `errors[].field` = the parameter, body does not contain the rejected text; `StoreService` never called |
 | `StoreControllerTest.nearbyAcceptsBoundaryValues` (`@ParameterizedTest`) | `@WebMvcTest` | AC-11: `latitude=±90`, `longitude=±180`, `radiusKm=25`, `radiusKm=0.001` -> 200 |
 | `NearbyStoresFlowTest.rejectsZeroRadiusEndToEnd` | `@SpringBootTest` | AC-10 end to end, one case |
-| `NearbyStoresFlowTest.coordinatesNeverLoggedOrStored` | `@SpringBootTest` + `@ExtendWith(OutputCaptureExtension.class)`, `@TestPropertySource(properties = "logging.level.com.bakeby.bakebybackend=DEBUG")` | AC-12: after one 200 call and one `radiusKm=0` call, captured output contains neither `28.4595` nor `77.0266`, but does contain the debug line's key names; `stores` and `flyway_schema_history` row counts unchanged |
+| `NearbyStoresPrivacyTest.coordinatesNeverLoggedOrStored` (own class, see note) | `@SpringBootTest` + `@ExtendWith(OutputCaptureExtension.class)`, `@TestPropertySource(properties = "logging.level.com.bakeby.bakebybackend=DEBUG")` | AC-12: after one 200 call and one `radiusKm=0` call, captured output contains neither `28.4595` nor `77.0266`, but does contain the debug line's key names; `stores` and `flyway_schema_history` row counts unchanged |
 
 **Changes**
 - `NearbyStoreQuery` constraints (spec section 5, C-4):
@@ -174,9 +175,11 @@ Inserted test rows use codes/slugs `TST-*` / `tst-*` and are deleted in `@AfterE
   - Bound violations and type mismatches (`abc`, `NaN`, `Infinity`) already map to 400 in `GlobalExceptionHandler.handleBind` with a fixed message for `typeMismatch`; no handler change expected. If one is needed, it is a deviation recorded here.
 - `StoreService.listNearbyStores`: add the debug line, guarded by `log.isDebugEnabled()`, logging only key names and counts: `"Listed nearby stores: params={}, page={}, size={}, count={}"` where `params` is a list of the present parameter names (`latitude`, `longitude`, `radiusKm`, `fulfilment`), never values. Javadoc on the helper says why (spec C-2).
 
+**Deviation (accepted in review):** the AC-12 test lives in its own class `NearbyStoresPrivacyTest`, not in `NearbyStoresFlowTest`. Its `@TestPropertySource` (debug logging) would otherwise give every flow test a new Spring context and Testcontainers container. The tester also added `latitude=1e3` (rejected) and `radiusKm=5e0` (accepted) cases for the spec's scientific-notation rule.
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `./mvnw verify` green, both rule scripts `OK`
+- [x] Tests above written and passing
+- [x] `./mvnw verify` green, both rule scripts `OK`
 
 ---
 

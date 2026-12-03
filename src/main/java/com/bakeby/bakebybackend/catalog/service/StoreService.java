@@ -82,8 +82,17 @@ public class StoreService {
     Map<UUID, Store> stores =
         storeRepository.findAllById(ids).stream()
             .collect(Collectors.toMap(Store::getId, Function.identity()));
-    return rows.map(
-        row -> storeMapper.toNearbyResponse(stores.get(row.getId()), row.getDistanceKm()));
+    Page<NearbyStoreResponse> nearby =
+        rows.map(row -> storeMapper.toNearbyResponse(stores.get(row.getId()), row.getDistanceKm()));
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "Listed nearby stores: params={}, page={}, size={}, count={}",
+          nearbyParamKeys(query),
+          query.page(),
+          query.size(),
+          nearby.getNumberOfElements());
+    }
+    return nearby;
   }
 
   /**
@@ -98,6 +107,20 @@ public class StoreService {
     if (query.locality() != null) {
       keys.add("locality");
     }
+    if (query.fulfilment() != null) {
+      keys.add("fulfilment");
+    }
+    return keys;
+  }
+
+  /**
+   * The names of the nearby-search parameters that are present, for logging. The latitude and
+   * longitude are a customer's location and the radius is derived from it, so their values are
+   * never logged (spec C-2); only the key names are. {@code radiusKm} always counts as present
+   * because it is defaulted.
+   */
+  private static List<String> nearbyParamKeys(NearbyStoreQuery query) {
+    List<String> keys = new ArrayList<>(List.of("latitude", "longitude", "radiusKm"));
     if (query.fulfilment() != null) {
       keys.add("fulfilment");
     }

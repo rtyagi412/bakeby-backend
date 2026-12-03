@@ -50,23 +50,28 @@ class StoreSeedTest {
   }
 
   @Test
-  @DisplayName("AC-15: Flyway applied exactly V001 and V002, both successfully, under validate")
+  @DisplayName(
+      "AC-15: Flyway applied exactly V001, V010, V011 and V012, all successfully, under validate")
   void flywayAppliedSchemaAndSeed() {
     List<Map<String, Object>> rows =
         jdbc.queryForList(
             "SELECT version, script, success FROM flyway_schema_history"
                 + " WHERE version IS NOT NULL ORDER BY installed_rank");
 
-    assertThat(rows).extracting(r -> r.get("version")).containsExactly("001", "002");
+    assertThat(rows).extracting(r -> r.get("version")).containsExactly("001", "010", "011", "012");
     assertThat(rows)
         .extracting(r -> r.get("script"))
-        .containsExactly("V001__create_stores.sql", "V002__seed_stores.sql");
-    assertThat(rows).extracting(r -> r.get("success")).containsExactly(true, true);
+        .containsExactly(
+            "V001__create_stores.sql",
+            "V010__seed_stores.sql",
+            "V011__recreate_stores.sql",
+            "V012__seed_stores.sql");
+    assertThat(rows).extracting(r -> r.get("success")).containsExactly(true, true, true, true);
     assertThat(environment.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
   }
 
   @Test
-  @DisplayName("AC-18: the seed holds exactly the five Gurugram stores of the spec and V002")
+  @DisplayName("AC-18: the seed holds exactly the five Gurugram stores of the spec and V012")
   void seedHoldsTheFiveGurugramStores() {
     List<List<Object>> rows =
         jdbc.query(

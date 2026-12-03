@@ -8,9 +8,9 @@
 | ID | Severity | Concern | Affects | Decider |
 |----|----------|---------|---------|---------|
 | C-1 | blocker | **Policy conflict: "never change a test to make it pass" (CLAUDE.md) vs. the schema rework.** The feature-001 tests (`StoreSeedTest`, `StoresSchemaTest`, `StoreRepositoryTest`) assert the old schema: `BIGINT` ids, 3 Mumbai/Delhi/Bengaluru stores, seed at `V010`, columns `active`/`pickup_enabled`/`delivery_enabled`. They fail against the reworked `stores` table. **Decided 2026-12-02 by rtyagi412:** the rework supersedes the feature-001 spec, and this feature rewrites those tests to the new schema (section 4). This is a deliberate requirement change, not a weaker test. The rewritten tests must check at least as much as the old ones (columns, named constraints, defaults, check constraints, seed content). **Confirmed 2026-12-02 by rtyagi412: fix all the tests.** The whole suite (`BakebybackendApplicationTests`, `ResourceNotFoundExceptionTest` and the three store tests) passes on the new schema. | 4, AC-14, AC-16..AC-19 | rtyagi412 (decided) |
-| C-2 | high | **Policy conflict: the data-schema standard vs. the reworked schema.** The `data-schema` skill (deleted in the working tree, still on `HEAD`) requires `id BIGINT GENERATED ALWAYS AS IDENTITY` and seeds from `V010`. The new schema uses `UUID DEFAULT uuidv7()`, and CLAUDE.md now names the seed `V001__seed_stores.sql`, the same version as the schema file. **Decided by rtyagi412:** UUIDv7 ids are accepted, the seed becomes `V002__seed_stores.sql`, the `data-schema` skill is restored and updated (UUIDv7 PK, seed numbering), and CLAUDE.md's migration line is corrected to `V002__seed_stores.sql`. | 4, 7, AC-15 | rtyagi412 (decided) |
+| C-2 | high | **Policy conflict: the data-schema standard vs. the reworked schema.** The `data-schema` skill (deleted in the working tree, still on `HEAD`) requires `id BIGINT GENERATED ALWAYS AS IDENTITY` and seeds from `V010`. The new schema uses `UUID DEFAULT uuidv7()`, and CLAUDE.md now names the seed `V001__seed_stores.sql`, the same version as the schema file. **Decided by rtyagi412:** UUIDv7 ids are accepted, the seed becomes `V002__seed_stores.sql` (renumbered to `V012` by C-4), the `data-schema` skill is restored and updated (UUIDv7 PK, seed numbering), and CLAUDE.md's migration line is corrected to `V012__seed_stores.sql`. | 4, 7, AC-15 | rtyagi412 (decided) |
 | C-3 | high | **New dependency: MapStruct.** CLAUDE.md requires MapStruct mappers with `CentralMapperConfig`, but MapStruct is not in `pom.xml`. **Approved by rtyagi412:** add `org.mapstruct:mapstruct`, `mapstruct-processor` and `lombok-mapstruct-binding` to the annotation processor paths. No other new dependency. | 2, 7 | rtyagi412 (approved) |
-| C-4 | medium | **Edited migration on a pushed branch.** `V001__create_stores.sql` changed after it was pushed to `origin/feat/001-catalog-stores`, so any database that already ran the old V001 fails Flyway validation (checksum mismatch). There is no `main` yet, so the "never edit a migration on main" rule is not broken, but every local DB must be reset (`docker compose down -v && docker compose up -d`). Nothing is deployed. **Decided by rtyagi412:** reset the local Docker database. **Update 2026-12-02:** PR #1 has since merged feature 001 into `main`, so `V001__create_stores.sql` and `V010__seed_stores.sql` are now on `main`. **rtyagi412 decided to implement the latest changes anyway.** This PR changes `main`'s V001 and replaces V010 with V002. That is a deliberate exception to "never edit a migration on main". Every database that ran `main`'s migrations must be reset. Agents do not edit V001 (the owner's edit is already in the tree). | 4 | rtyagi412 (decided) |
+| C-4 | medium | **Edited migration on a pushed branch.** `V001__create_stores.sql` changed after it was pushed to `origin/feat/001-catalog-stores`, so any database that already ran the old V001 fails Flyway validation (checksum mismatch). There is no `main` yet, so the "never edit a migration on main" rule is not broken, but every local DB must be reset (`docker compose down -v && docker compose up -d`). Nothing is deployed. **Decided by rtyagi412:** reset the local Docker database. **Update 2026-12-02:** PR #1 has since merged feature 001 into `main`, so `V001__create_stores.sql` and `V010__seed_stores.sql` are now on `main`. **rtyagi412 decided to implement the latest changes anyway.** This PR changes `main`'s V001 and replaces V010 with V002. ~~That is a deliberate exception to "never edit a migration on main".~~ **Superseded 2026-12-03 by rtyagi412: no exception.** `main`'s `V001__create_stores.sql` and `V010__seed_stores.sql` stay byte-for-byte unchanged. The reworked table arrives as a new `V011__recreate_stores.sql` (drops the seed-only feature-001 table and creates the new design), and its seed is `V012__seed_stores.sql`. Both sit above `V010`, so databases that already ran `main` upgrade with no reset or checksum error. | 4 | rtyagi412 (decided) |
 | C-5 | medium | **First public route and the first `SecurityConfig`.** `spring-boot-starter-security` is already in `pom.xml` (the `auth-security` skill wrongly says it is not), so today every route needs HTTP Basic with a generated password. This feature adds a default-deny `SecurityConfig` with a one-entry public allow-list (`GET /api/v1/stores`), which `auth-security` allows for read-only catalog endpoints "if the spec makes them public". The intent makes it public. JWT is **not** added; every other route answers 401 `UNAUTHENTICATED`. The `auth-security` skill's "not in pom.xml yet" line should be corrected. **Accepted by rtyagi412.** | 3, 5, AC-12 | rtyagi412 (accepted) |
 | C-6 | low | **Intent said "3 seed stores"; the reworked seed has 5** (`BB-GGN-001`..`005`, all Gurugram, all active). **Decided by rtyagi412:** 5 stores; intent.md corrected. | 4, AC-1 | rtyagi412 (decided) |
 | C-7 | low | **Unused index.** `idx_stores_postal_code` serves no query in this feature. The data-schema standard says "do not add indexes nobody queries". **Deferred by rtyagi412:** leave it as is and review it later. | 4 | rtyagi412 (deferred) |
@@ -20,7 +20,7 @@
 A public, read-only `GET /api/v1/stores` returns the active stores as a paged list of store summaries. It can be filtered by city, locality and fulfilment type (pickup or delivery). The service capability is `StoreService.listStores(StoreQuery)`, named so it can later be exposed as the `list_stores` MCP tool.
 
 To make the app start again, this feature also:
-- moves the seed to `V002`,
+- recreates the table in `V011` and moves the seed to `V012` (C-4),
 - rebuilds the persistence layer for the reworked UUID schema (`BaseEntity`, `BaseRepository`, `Store`, `StoreRepository`),
 - adds the shared web plumbing that does not exist yet: `ApiPaths`, `ApiResponse`, `PageInfo`, `ErrorDetails`, `ErrorCode`, `GlobalExceptionHandler`, `@SafeText`, `CentralMapperConfig` and `SecurityConfig`.
 
@@ -99,7 +99,7 @@ To make the app start again, this feature also:
   `errors[]` names the parameter (`field`) and a generic message. It never echoes the rejected value.
 
 ## 4. Data model
-`stores` as reworked in `V001__create_stores.sql` (working tree). This feature makes **no** column change.
+`stores` as reworked in `V011__recreate_stores.sql`. This feature makes **no** column change.
 The columns this feature reads:
 
 | Table | Column | Type | Null | Default | Constraint / index |
@@ -120,10 +120,9 @@ The columns this feature reads:
 The other columns (`code`, `description`, `email`, `state`, `postal_code`, `country_code`, `timezone`, `opened_on`, `created_at`, `updated_at`) are mapped on the entity, because `ddl-auto: validate` and the "entity matches the table" rule require it. They are not exposed.
 
 - **Migrations:**
-  - `V001__create_stores.sql`: keep as reworked. It is not on `main`, so editing it is allowed (C-4).
-  - `V001__seed_stores.sql` is renamed to **`V002__seed_stores.sql`**, with the content unchanged.
-  - `V010__seed_stores.sql` stays deleted.
-  - No new migration.
+  - `V001__create_stores.sql` and `V010__seed_stores.sql`: unchanged from `main` (C-4).
+  - **`V011__recreate_stores.sql`** (new): `DROP TABLE stores` (marked `allow-destructive`), then the reworked `CREATE TABLE` and its indexes.
+  - **`V012__seed_stores.sql`** (new): the five Gurugram stores.
 - **Entity:**
   - `BaseEntity.id` becomes `UUID`, generated by the database default `uuidv7()`. Hibernate must not generate ids in Java; the plan picks the mapping.
   - `Store` maps every column with matching `@Column(name, length, nullable)`. The `is_active`, `supports_pickup` and `supports_delivery` columns map to `active`, `supportsPickup` and `supportsDelivery`.
@@ -160,7 +159,7 @@ The other columns (`code`, `description`, `email`, `state`, `postal_code`, `coun
   - `permitAll` applies only to `GET /api/v1/stores`. Every other request needs authentication.
   - Unauthenticated access to any other route returns `401 UNAUTHENTICATED` `ErrorDetails` through an `AuthenticationEntryPoint` that delegates to the global handler. (R-1, C-5)
 - **Logging:** log the filter keys and result count at debug level. Never log phone numbers or addresses.
-- **Startup:** the app starts on an empty database. Flyway applies V001 and V002, and Hibernate `validate` passes. (R-8)
+- **Startup:** the app starts on an empty database. Flyway applies V001, V010, V011 and V012, and Hibernate `validate` passes. (R-8)
 
 ## 6. Edge cases and error handling
 | Req | Situation | System behaviour | Response |
@@ -192,7 +191,7 @@ The other columns (`code`, `description`, `email`, `state`, `postal_code`, `coun
 | Default-deny, single public allow-list, stateless | auth-security | `SecurityConfig` (C-5) |
 | Responses wrapped in `ApiResponse`; `ApiPaths.V1 + "/stores"` | CLAUDE.md | section 3 |
 | Parameterized queries; index for every filter column | data-schema | named params; `idx_stores_active_city`, `idx_stores_active_locality` |
-| Flyway `V<NNN>`, next free number, `ddl-auto: validate` | CLAUDE.md, data-schema | `V002__seed_stores.sql` (C-2) |
+| Flyway `V<NNN>`, next free number, `ddl-auto: validate` | CLAUDE.md, data-schema | `V011__recreate_stores.sql`, `V012__seed_stores.sql` (C-2, C-4) |
 | No new dependency without approval | CLAUDE.md | only MapStruct, approved (C-3) |
 | Tests: `@WebMvcTest` happy and error paths, `@DataJpaTest` + Testcontainers | CLAUDE.md | section 8 |
 | Read-only catalog, no admin API | CLAUDE.md, intent | GET only |
@@ -213,8 +212,8 @@ The other columns (`code`, `description`, `email`, `state`, `postal_code`, `coun
 - **AC-12** (R-1) Given no token, when calling `GET /api/v1/stores`, then the response is 200. When calling any other path, then it is 401 `ErrorDetails` with `code` `UNAUTHENTICATED`. `POST /api/v1/stores` without a token also returns 401 `UNAUTHENTICATED`.
 - **AC-13** (R-7) `StoreService` has a public `listStores(StoreQuery)` method with `@Transactional(readOnly = true)` and Javadoc, and the controller method is called `listStores`. This is checked in a unit test or in review.
 - **AC-14** (R-1) `bash scripts/check-api-rules.sh` and `bash scripts/check-schema-rules.sh` end with `OK`, and `./mvnw verify` ends with `BUILD SUCCESS`.
-- **AC-15** (R-8) Given an empty database, Flyway's history holds exactly versions `001` and `002`, both successful, and the context starts with `ddl-auto: validate`.
-- **AC-16** (R-8) The rewritten schema test proves that `stores` has exactly the columns of `V001__create_stores.sql` with their types and nullability, and the named constraints `pk_stores`, `uq_stores_code`, `uq_stores_slug`, `ck_stores_name_not_blank`, `ck_stores_code_format`, `ck_stores_slug_format`, `ck_stores_postal_code`, `ck_stores_country_code`, `ck_stores_latitude` and `ck_stores_longitude`. It also proves the indexes `idx_stores_active_city`, `idx_stores_active_locality` and `idx_stores_postal_code`.
+- **AC-15** (R-8) Given an empty database, Flyway's history holds exactly versions `001`, `010`, `011` and `012`, all successful, and the context starts with `ddl-auto: validate`.
+- **AC-16** (R-8) The rewritten schema test proves that `stores` has exactly the columns of `V011__recreate_stores.sql` with their types and nullability, and the named constraints `pk_stores`, `uq_stores_code`, `uq_stores_slug`, `ck_stores_name_not_blank`, `ck_stores_code_format`, `ck_stores_slug_format`, `ck_stores_postal_code`, `ck_stores_country_code`, `ck_stores_latitude` and `ck_stores_longitude`. It also proves the indexes `idx_stores_active_city`, `idx_stores_active_locality` and `idx_stores_postal_code`.
 - **AC-17** (R-8) The rewritten schema test proves that defaults apply (`id` is a UUID version 7; `country_code` 'IN'; `timezone` 'Asia/Kolkata'; booleans TRUE; timestamps set) and that each check constraint rejects a bad row: an uppercase slug, a lowercase code, a 5-digit postal code, `country_code` 'US', a blank name, and latitude 91 or longitude 181.
 - **AC-18** (R-8) The rewritten seed test proves that exactly the 5 stores of section 4 exist, with their codes, names, localities and fulfilment flags, all active, and that inserting a duplicate `slug` or `code` is rejected with `uq_stores_slug` / `uq_stores_code`.
 - **AC-19** (R-8) The rewritten repository test proves that `StoreRepository` loads all 5 seeded stores with a UUID `id`, that `getRequired` returns one and throws `ResourceNotFoundException` for a random UUID, and that `Store` has no `@Data`/`@EqualsAndHashCode`/`@ToString`.

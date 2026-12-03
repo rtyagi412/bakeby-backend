@@ -8,9 +8,9 @@
 Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and test paths mirror them under `src/test/java/…`.
 
 **Migrations**
-- `src/main/resources/db/migration/V001__create_stores.sql` (changed, the owner's rework, kept as is)
-- `src/main/resources/db/migration/V002__seed_stores.sql` (new: the owner's uncommitted `V001__seed_stores.sql`, renamed with `git mv` and content unchanged; git records it as added because the V001 seed was never committed)
-- `src/main/resources/db/migration/V010__seed_stores.sql` (deleted, already staged)
+- `src/main/resources/db/migration/V001__create_stores.sql` and `V010__seed_stores.sql` (unchanged from `main`, see the 2026-12-03 assumption)
+- `src/main/resources/db/migration/V011__recreate_stores.sql` (new: drops the feature-001 table, creates the owner's reworked design)
+- `src/main/resources/db/migration/V012__seed_stores.sql` (new: the owner's seed, content unchanged)
 
 **Build**
 - `pom.xml` (changed: MapStruct)
@@ -57,7 +57,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 - `BakebybackendApplicationTests.java` (unchanged; must still pass)
 
 **Docs and policy**
-- `CLAUDE.md` (changed: seed line becomes `V002__seed_stores.sql`)
+- `CLAUDE.md` (changed: seed line becomes `V012__seed_stores.sql`)
 - `.claude/skills/data-schema/SKILL.md` (restored from `HEAD` and updated: UUIDv7 PK, seeds numbered right after their schema)
 - `.claude/skills/auth-security/SKILL.md` (changed: Spring Security *is* in `pom.xml`; the public catalog allow-list starts with `GET /api/v1/stores`)
 - `.claude/skills/api- /SKILL.md` (changed, the owner's MCP-naming edit, kept)
@@ -91,7 +91,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`, and
 ---
 
 ### B1 Migrations and read-only persistence on the UUID schema; old tests rewritten
-**Goal:** On an empty database, Flyway applies V001 and V002, the app starts under `ddl-auto: validate`, and `StoreRepository` loads the 5 seeded stores with UUID ids.
+**Goal:** On an empty database, Flyway applies V001, V010, V011 and V012, the app starts under `ddl-auto: validate`, and `StoreRepository` loads the 5 seeded stores with UUID ids.
 **Covers:** AC-15, AC-16, AC-17, AC-18, AC-19 (R-8)
 **Depends on:** B0
 
@@ -100,10 +100,10 @@ This block cannot be split. The old tests reference classes that are deleted, so
 **Tests**
 | Test | Type | Proves |
 |------|------|--------|
-| `StoreSeedTest.flywayAppliedSchemaAndSeed` | `@DataJpaTest` + Testcontainers (`PostgresTestConfiguration`) | AC-15: history versions exactly `001`, `002`, both successful |
+| `StoreSeedTest.flywayAppliedSchemaAndSeed` | `@DataJpaTest` + Testcontainers (`PostgresTestConfiguration`) | AC-15: history versions exactly `001`, `010`, `011`, `012`, all successful |
 | `StoreSeedTest.seedHoldsTheFiveGurugramStores` | same | AC-18: count 5; per store: code, name, slug, locality, city 'Gurugram', state 'Haryana', postal code, phone, email, lat/long, pickup/delivery flags (spec section 4 and the seed file), `is_active` all true |
 | `StoreSeedTest.duplicateSlugAndCodeAreRejected` | same, `@Transactional(NOT_SUPPORTED)` | AC-18: duplicate `bake-by-sector-29` → `uq_stores_slug`; duplicate `BB-GGN-001` → `uq_stores_code`; count stays 5 |
-| `StoresSchemaTest.hasExactlyTheExpectedColumns` | same | AC-16: the 23 columns of V001 with `data_type`, `character_maximum_length`, `is_nullable` and `numeric_precision/scale` from `information_schema.columns` |
+| `StoresSchemaTest.hasExactlyTheExpectedColumns` | same | AC-16: the 23 columns of V011 with `data_type`, `character_maximum_length`, `is_nullable` and `numeric_precision/scale` from `information_schema.columns` |
 | `StoresSchemaTest.hasNamedConstraintsAndIndexes` | same | AC-16: the 10 named constraints in the spec, plus `idx_stores_active_city`, `idx_stores_active_locality`, `idx_stores_postal_code` in `pg_indexes`, and no other non-constraint index |
 | `StoresSchemaTest.appliesDefaults` | same | AC-17: an insert of only the required columns gets `uuid_extract_version(id) = 7`, `country_code = 'IN'`, `timezone = 'Asia/Kolkata'`, the three booleans TRUE, and `created_at`/`updated_at` set; deletes its own rows |
 | `StoresSchemaTest.checkConstraintsRejectBadRows` | same | AC-17: one rejected insert each: uppercase slug → `ck_stores_slug_format`; `bb-ggn-9` code → `ck_stores_code_format`; postal `12345` → `ck_stores_postal_code`; `US` → `ck_stores_country_code`; name `'   '` → `ck_stores_name_not_blank`; latitude 91 → `ck_stores_latitude`; longitude 181 → `ck_stores_longitude`. Also the boundaries ±90/±180 are accepted |
@@ -115,7 +115,7 @@ This block cannot be split. The old tests reference classes that are deleted, so
 The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: ids and timestamps now come from database defaults. `appliesDefaults` proves them, and `@Immutable` proves the entity cannot write.
 
 **Changes**
-- `git mv V001__seed_stores.sql V002__seed_stores.sql`. Nothing is on `origin/main`, so `protect-migrations.sh` allows it.
+- `git mv V001__seed_stores.sql V002__seed_stores.sql`. Nothing is on `origin/main`, so `protect-migrations.sh` allows it. (Superseded 2026-12-03: now `V011` + `V012`, see Assumptions.)
 - `BaseEntity` (`@MappedSuperclass`, `@Getter`):
   - `@Id @Column(name = "id", nullable = false, updatable = false) private UUID id;` with no `@GeneratedValue`.
   - `createdAt` and `updatedAt` are `Instant` with `@Column(..., insertable = false, updatable = false)`.
@@ -130,10 +130,10 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
     - `openedOn` is a `LocalDate`;
     - `is_active` → `active`, `supports_pickup` → `supportsPickup`, `supports_delivery` → `supportsDelivery`.
 - `StoreRepository extends BaseRepository<Store, UUID>`. B3 adds `JpaSpecificationExecutor<Store>`.
-- `CLAUDE.md`: seed line → `V002__seed_stores.sql`.
+- `CLAUDE.md`: seed line → `V012__seed_stores.sql`.
 - `data-schema` skill: restore it from `HEAD` (`git restore --staged --worktree`) and change two rules:
   - PK becomes `id UUID NOT NULL DEFAULT uuidv7()`;
-  - the seed comes right after its schema (`V002__seed_stores.sql`), not from `V010`.
+  - the seed comes right after its schema (`V012__seed_stores.sql` after `V011`), not from a separate range.
 - `auth-security` skill: fix the "Spring Security not in pom.xml yet" line (C-5).
 - Tests: rewrite the three store tests as above. Reset the local database (`docker compose down -v && docker compose up -d`, C-4) before running the app.
 
@@ -350,8 +350,9 @@ The old AC-10 test ("save assigns id and timestamps") is replaced, not dropped: 
 | AC-19 | B1 |
 
 ## Assumptions
-- **Changed 2026-12-02 (before B1):** `origin/main` now contains feature 001 (PR #1), including `V001__create_stores.sql` and `V010__seed_stores.sql`. rtyagi412 decided to proceed with the reworked schema anyway (spec C-4). The PR therefore modifies `main`'s V001 and replaces V010 with V002, as a deliberate exception to the "never edit a migration on main" rule. The owner's V001 edit is already in the tree, so agents do not edit V001. The seed rename is a `git mv` of a branch-only file. The PR targets `origin/main`.
+- **Changed 2026-12-02 (before B1):** `origin/main` now contains feature 001 (PR #1), including `V001__create_stores.sql` and `V010__seed_stores.sql`. rtyagi412 decided to proceed with the reworked schema anyway (spec C-4). ~~The PR therefore modifies `main`'s V001 and replaces V010 with V002, as a deliberate exception to the "never edit a migration on main" rule. The owner's V001 edit is already in the tree, so agents do not edit V001. The seed rename is a `git mv` of a branch-only file. ~~ Superseded by the 2026-12-03 entry below. The PR targets `origin/main`.
 - MapStruct `1.6.3` and `lombok-mapstruct-binding` `0.2.0` are the versions covered by the approved dependency (C-3).
 - Spring Boot 4.2's default `InMemoryUserDetailsManager` stays. With HTTP Basic and form login disabled it is unused, and excluding it is out of scope.
 - `ApiPaths`, `ApiResponse`, `ErrorDetails` and the other common classes don't exist anywhere yet (checked), so they are created here rather than reused.
 - One Conventional Commit per block, e.g. `feat(catalog): B3 list active stores paged`, with `plan.md` updated in the same commit (`git-gate.sh`).
+- **Changed 2026-12-03 (after B5), by rtyagi412: no migration exception.** Editing `main`'s V001 and deleting V010 would break Flyway validation on any database that ran `main`, and a new `V002` would sit below the applied `V010`. So `V001` and `V010` are restored from `origin/main`; the reworked table is `V011__recreate_stores.sql` (drop and recreate, safe because the catalog is seed-only and nothing references `stores`), and the seed is `V012__seed_stores.sql`. `StoreSeedTest` AC-15 now expects history `001, 010, 011, 012`, matching the changed spec AC-15. Databases that ran `main` upgrade without a reset; a local database from this branch's old V001/V002 still needs `docker compose down -v`.

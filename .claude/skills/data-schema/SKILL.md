@@ -13,8 +13,8 @@ Policy owner: the repo owner (rtyagi412). Change this file when the policy chang
 
 - Flyway owns the schema, `ddl-auto` stays `validate`. Files: `src/main/resources/db/migration/`.
 - Name: `V<NNN>__<snake_case>.sql` with the next free number **(enforced)**. A table's seed
-  comes right after its schema (`V001__create_stores.sql`, then `V002__seed_stores.sql`); there is no separate
-  seed range. One concern per file: do not mix DDL and seed data.
+  comes right after its schema (`V011__recreate_stores.sql`, then `V012__seed_stores.sql`); there is no separate
+  seed range. A new version is always above the highest one on `main`: Flyway rejects a lower one there. One concern per file: do not mix DDL and seed data.
 - Never edit a migration that is already on `main`; add a new one (a hook blocks it). Forward-only: there
   is no undo script, so a fix is a new migration.
 - No `DROP TABLE`, `DROP COLUMN` or `TRUNCATE` without an explicit `-- allow-destructive: <reason>`

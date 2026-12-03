@@ -70,7 +70,7 @@ class StoresSchemaTest {
   }
 
   @Test
-  @DisplayName("AC-16: stores has exactly the 23 columns of V001 with types, nullability, defaults")
+  @DisplayName("AC-16: stores has exactly the 23 columns of V011 with types, nullability, defaults")
   void hasExactlyTheExpectedColumns() {
     List<Map<String, Object>> rows =
         jdbc.queryForList(

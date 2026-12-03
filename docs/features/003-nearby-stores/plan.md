@@ -38,7 +38,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`; tes
 | # | Block | Covers | Depends on | Status |
 |---|-------|--------|------------|--------|
 | B0 | Commit intent, spec and plan | - | - | done |
-| B1 | Distance query in the repository | AC-4, AC-5, AC-6 | B0 | todo |
+| B1 | Distance query in the repository | AC-4, AC-5, AC-6 | B0 | done |
 | B2 | Nearby stores endpoint, end to end | AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-13, AC-14, AC-15 | B1 | todo |
 | B3 | Input validation and location privacy | AC-10, AC-11, AC-12 | B2 | todo |
 | B4 | Full proof run and app check | AC-16 | B3 | todo |
@@ -102,9 +102,11 @@ Inserted test rows use codes/slugs `TST-*` / `tst-*` and are deleted in `@AfterE
   - Named parameters only, nothing concatenated (data-schema). The alias `"distanceKm"` is quoted so PostgreSQL keeps the case the projection getter needs. `least(1.0, …)` guards `asin` against floating-point values a hair above 1. PostgreSQL `round(numeric, 1)` rounds half away from zero, which is half-up for distances (spec section 3). The `<=` on the unrounded `n.distance` is the radius-edge rule (spec C-5).
   - The two booleans replace a nullable enum parameter on purpose: they are never null, so PostgreSQL never sees an untyped null parameter (the 002 plan's JPQL risk).
 
+**Note:** the select and count queries share one `NEARBY_INNER` constant (no behaviour change).
+
 **Done when**
-- [ ] Tests above written and passing
-- [ ] `./mvnw verify` green, `check-api-rules.sh` and `check-schema-rules.sh` `OK`
+- [x] Tests above written and passing
+- [x] `./mvnw verify` green, `check-api-rules.sh` and `check-schema-rules.sh` `OK`
 
 ---
 

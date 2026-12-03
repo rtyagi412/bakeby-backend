@@ -42,7 +42,7 @@ Paths below `src/main/java/com/bakeby/bakebybackend/` are written as `…/`; tes
 | B1 | Distance query in the repository | AC-4, AC-5, AC-6 | B0 | done |
 | B2 | Nearby stores endpoint, end to end | AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-13, AC-14, AC-15 | B1 | done |
 | B3 | Input validation and location privacy | AC-10, AC-11, AC-12 | B2 | done |
-| B4 | Full proof run and app check | AC-16 | B3 | todo |
+| B4 | Full proof run and app check | AC-16 | B3 | done |
 
 ---
 
@@ -198,8 +198,14 @@ Inserted test rows use codes/slugs `TST-*` / `tst-*` and are deleted in `@AfterE
   - `POST /api/v1/stores/nearby` -> 401 `UNAUTHENTICATED`
 - `/build-feature` final reviewer pass over `git diff origin/main...HEAD` (including the `<=` check from C-5), then the verifier.
 
+**Deviation (accepted):** the live check ran on a throwaway `postgres:18` (port 55472) and app port 8097, because port 8080 runs the owner's own app and the compose database is left untouched. Same migrations, same result.
+
 **Done when**
-- [ ] All output pasted in the PR description
+- [x] All output pasted in the PR description. Evidence:
+  - `./mvnw -B clean verify`: `Tests run: 103, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS` (includes `spotless:check`).
+  - `check-api-rules.sh`: `OK: 27 file(s) checked`; `check-schema-rules.sh`: `OK: 4 migration(s) checked`.
+  - Verifier: 8 live calls PASS (AC-1, AC-2, fulfilment+paging, three 400s, POST 401, `/stores` 200); app log has no `28.4595`/`77.0266`.
+  - Final review: APPROVED, no blocking findings.
 
 ## Risks
 - **What could break**

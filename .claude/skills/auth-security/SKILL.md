@@ -12,8 +12,8 @@ checked in review (`REVIEW.md`). See also `api-endpoint` (input, output, errors)
 
 ## Dependencies and scope
 
-- Spring Security and a JWT library are not in `pom.xml` yet. Adding them is a **new dependency, so ask the
-  user first** and record it as a concern in `spec.md`. Preferred: `spring-boot-starter-security` plus
+- Spring Security is in `pom.xml` (`spring-boot-starter-security`). A JWT library is not added yet. Adding it
+  is a **new dependency, so ask the user first** and record it as a concern in `spec.md`. Preferred:
   `spring-boot-starter-oauth2-resource-server` (Nimbus). It validates JWTs without a hand-rolled filter.
 - MVP scope is customer sign-up and login with access tokens. No refresh tokens, social login, roles beyond
   `CUSTOMER`, or admin write APIs unless the spec asks.
@@ -22,7 +22,8 @@ checked in review (`REVIEW.md`). See also `api-endpoint` (input, output, errors)
 
 - `anyRequest().authenticated()`. Every public route is listed in **one** allow-list in `SecurityConfig`:
   sign-up, login, the read-only catalog endpoints if the spec makes them public, and the health endpoint.
-  Adding a public route is a spec decision and a review item, never a quiet change.
+  Adding a public route is a spec decision and a review item, never a quiet change. The public catalog
+  allow-list starts with `GET /api/v1/stores` (feature 002); it is GET-only.
 - Stateless: `SessionCreationPolicy.STATELESS`, no cookies, no server session. CSRF protection may be off only
   because of that. CORS uses an explicit origin allow-list from config, never `*` with credentials.
 - Method security for anything owner-specific is not a substitute for the ownership checks below.

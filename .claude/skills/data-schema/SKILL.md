@@ -12,8 +12,9 @@ Policy owner: the repo owner (rtyagi412). Change this file when the policy chang
 ## Migrations
 
 - Flyway owns the schema, `ddl-auto` stays `validate`. Files: `src/main/resources/db/migration/`.
-- Name: `V<NNN>__<snake_case>.sql` with the next free number **(enforced)**. Schema first (`V001`..),
-  seed data from `V010__seed_stores.sql` upward. One concern per file: do not mix DDL and seed data.
+- Name: `V<NNN>__<snake_case>.sql` with the next free number **(enforced)**. A table's seed
+  comes right after its schema (`V011__recreate_stores.sql`, then `V012__seed_stores.sql`); there is no separate
+  seed range. A new version is always above the highest one on `main`: Flyway rejects a lower one there. One concern per file: do not mix DDL and seed data.
 - Never edit a migration that is already on `main`; add a new one (a hook blocks it). Forward-only: there
   is no undo script, so a fix is a new migration.
 - No `DROP TABLE`, `DROP COLUMN` or `TRUNCATE` without an explicit `-- allow-destructive: <reason>`
@@ -23,9 +24,11 @@ Policy owner: the repo owner (rtyagi412). Change this file when the policy chang
 ## Tables and columns
 
 - Tables: snake_case, **plural** (`products`, `store_products`) **(enforced)**. Columns: snake_case.
-- Primary key: `id BIGINT GENERATED ALWAYS AS IDENTITY`. Entities extend `BaseEntity`, so every table also
-  has `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
-- Foreign keys: `<singular_table>_id` (`product_id`), `BIGINT NOT NULL` unless the relation is optional.
+- Primary key: `id UUID NOT NULL DEFAULT uuidv7()` (PostgreSQL 18). Entities extend `BaseEntity`, so every
+  table also has `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
+  `BaseEntity` has no id generator: read-only entities get ids from the database default; a writable entity
+  must add one (e.g. Hibernate `@UuidGenerator(style = VERSION_7)`), decided in its spec.
+- Foreign keys: `<singular_table>_id` (`product_id`), `UUID NOT NULL` unless the relation is optional.
 - Money: `NUMERIC(10,2)`, column names containing `price`, `amount`, `total`, `cost`, `fee` or `discount`
   **(enforced)**. Add `CHECK (price >= 0)`. Never `FLOAT`, `REAL` or `DOUBLE PRECISION` **(enforced)**.
 - Time: `TIMESTAMPTZ`, never plain `TIMESTAMP` **(enforced)**. Stored and compared in UTC.
@@ -45,8 +48,8 @@ so the check can see its name:
 
 ```sql
 CREATE TABLE products (
-  id          BIGINT GENERATED ALWAYS AS IDENTITY,
-  category_id BIGINT        NOT NULL,
+  id          UUID          NOT NULL DEFAULT uuidv7(),
+  category_id UUID          NOT NULL,
   slug        VARCHAR(80)   NOT NULL,
   name        VARCHAR(120)  NOT NULL,
   base_price  NUMERIC(10,2) NOT NULL,

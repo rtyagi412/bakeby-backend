@@ -1,0 +1,31 @@
+-- Seed data: fictional Bake By stores in Gurugram. Street addresses, phone numbers and emails are
+-- invented placeholders (emails use the reserved .example domain); coordinates are approximate
+-- locality centres. id, country_code, timezone and audit columns use their defaults.
+INSERT INTO stores (code, name, slug, description, phone, email,
+                    address_line_1, address_line_2, locality, city, state, postal_code,
+                    latitude, longitude, supports_pickup, supports_delivery, is_active, opened_on)
+VALUES ('BB-GGN-001', 'Bake By – Sector 29', 'bake-by-sector-29',
+        'Flagship bakery and cafe near the Sector 29 market.',
+        '+91 124 5550 0101', 'sector29@bakeby.example',
+        'Shop 14, Main Market', NULL, 'Sector 29', 'Gurugram', 'Haryana', '122001',
+        28.468500, 77.063100, TRUE, TRUE, TRUE, DATE '2022-03-15'),
+       ('BB-GGN-002', 'Bake By – Cyber City', 'bake-by-cyber-city',
+        'Grab-and-go counter for breakfast, coffee and office orders.',
+        '+91 124 5550 0102', 'cybercity@bakeby.example',
+        'Unit G-07, Tower B', 'DLF Cyber City', 'Cyber City', 'Gurugram', 'Haryana', '122002',
+        28.495000, 77.089000, TRUE, TRUE, TRUE, DATE '2022-11-01'),
+       ('BB-GGN-003', 'Bake By – Golf Course Road', 'bake-by-golf-course-road',
+        'Patisserie known for celebration cakes and entremets.',
+        '+91 124 5550 0103', 'golfcourseroad@bakeby.example',
+        'Shop 3, Ground Floor, Galleria Plaza', NULL, 'Golf Course Road', 'Gurugram', 'Haryana', '122011',
+        28.447500, 77.098500, TRUE, TRUE, TRUE, DATE '2023-04-10'),
+       ('BB-GGN-004', 'Bake By – Sector 56', 'bake-by-sector-56',
+        'Neighbourhood pickup counter for breads and daily bakes.',
+        '+91 124 5550 0104', 'sector56@bakeby.example',
+        'Shop 21, HUDA Market', NULL, 'Sector 56', 'Gurugram', 'Haryana', '122011',
+        28.423500, 77.100000, TRUE, FALSE, TRUE, DATE '2024-01-20'),
+       ('BB-GGN-005', 'Bake By – Sohna Road', 'bake-by-sohna-road',
+        'Delivery-only kitchen serving south Gurugram.',
+        '+91 124 5550 0105', 'sohnaroad@bakeby.example',
+        'Plot 9, Service Lane', NULL, 'Sohna Road', 'Gurugram', 'Haryana', '122018',
+        28.411000, 77.042000, FALSE, TRUE, TRUE, DATE '2024-09-05');

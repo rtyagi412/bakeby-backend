@@ -1,6 +1,6 @@
 ---
 name: api-endpoint
-description: The API standard for Bakeby. Use whenever creating or changing an endpoint, controller, service, repository, DTO, mapper or error handling, when writing a spec or plan that adds an endpoint, and when reviewing API code. Covers the controller -> service -> repository flow, ErrorDetails errors handled globally, input sanitization by rejection, no sensitive data in responses, MapStruct mapping and Lombok.
+description: The API standard for Bakeby. Use whenever creating or changing an endpoint, controller, service, repository, DTO, mapper or error handling, when writing a spec or plan that adds an endpoint, and when reviewing API code. Covers the controller -> service -> repository flow, MCP-ready service method naming, ErrorDetails errors handled globally, input sanitization by rejection, no sensitive data in responses, MapStruct mapping and Lombok.
 ---
 
 # API endpoint standard
@@ -26,6 +26,52 @@ HTTP -> Controller -> Service -> Repository -> DB
   `@Query` with `:named` params), never string-concatenated SQL/JPQL. Use `getRequired(id, "Product")`.
 - Module boundaries: `customer` uses `catalog` only via `catalog.service` and `catalog.dto`; `catalog` never
   imports `customer`; `common` imports neither. **(enforced)**
+
+## Service methods: named as capabilities (MCP-ready)
+
+Each public service method is a capability that may later be exposed as an MCP tool for agents
+(`listStores` -> `list_stores`). An agent sees only the name, the parameters and the description, so
+each of those must make sense without reading the code.
+
+- **Name = verb + domain noun**, in the customer's language: `listStores`, `getStore`,
+  `listProductsByStore`, `searchProducts`, `getCart`, `addItemToCart`, `removeItemFromCart`, `placeOrder`,
+  `listOrders`, `getOrder`, `cancelOrder`. The controller method has the same name as the service method
+  it calls.
+- **Fixed verb set**, each with one meaning:
+  | Verb | Meaning |
+  |---|---|
+  | `get` | one resource by id or key; 404 if missing |
+  | `list` | a collection, optionally filtered and paged; empty list, never 404 |
+  | `search` | a free-text query over a collection |
+  | `create` / `add` | make a new resource / put an item into a container (cart) |
+  | `update` / `remove` / `cancel` | change one / take out of a container / end a lifecycle |
+  | domain verbs (`placeOrder`, `signUp`, `logIn`) | a business action that has its own name |
+
+  Read verbs (`get`, `list`, `search`) never change state. A method that changes state uses a write verb.
+- **Never** technical or vague names: `fetch`, `retrieve`, `process`, `handle`, `execute`, `do*`,
+  `manage*`, `getData`, `getAll`, `findAll`, `save`, `*Dto`, `*Entity`, `*Impl`. Repository words
+  (`findBy...`, `save`) stay in repositories.
+- **One method, one capability.** No boolean or mode flags that switch behaviour
+  (`getProducts(boolean includeUnavailable)`); write two methods or use a filter field in a `*Query` record.
+- **Parameters describe themselves**: `storeId`, not `id`. Use typed values (`Long`, enums, records),
+  not maps or raw JSON. More than three filters go in a `*Query` record that carries the same validation as a
+  `*Request`. No web types in a service signature (`HttpServletRequest`, `ResponseEntity`, `MultipartFile`).
+- **The current customer is passed in explicitly** as the first parameter (`listOrders(Long customerId)`),
+  having been resolved by the controller from the JWT (see `auth-security`). The service never reads the
+  security context, so an MCP adapter can call it with the agent's authenticated customer.
+- **Javadoc on every public service method**: one sentence on what it does for the caller, then
+  `@throws` for each typed exception. This becomes the tool description, so write it for someone who has
+  never seen the code. No implementation details.
+
+```java
+/**
+ * Lists the products a store sells, with today's price and availability.
+ *
+ * @throws ResourceNotFoundException if the store does not exist
+ */
+@Transactional(readOnly = true)
+public List<ProductResponse> listProductsByStore(Long storeId) { ... }
+```
 
 ## Errors: one shape, handled globally
 

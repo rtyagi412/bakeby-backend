@@ -30,7 +30,7 @@ Java 25, Spring Boot 4.2, Maven, PostgreSQL 18, JPA, MapStruct, Lombok, Spring S
 - REST: `ApiPaths.V1 + "/products"`, plural kebab-case paths, camelCase JSON, responses are wrapped in `ApiResponse`.
 - Money is `NUMERIC(10,2)` / `BigDecimal` (INR), never `double`. Time is `TIMESTAMPTZ` / `Instant` (UTC).
 - Schema: snake_case plural tables, FKs `<table>_id`, named constraints (`pk_ fk_ uq_ ck_ idx_`).
-- Migrations: `V<NNN>__<snake_case>.sql`, next free number; seed data `V010__seed_stores.sql`.
+- Migrations: `V<NNN>__<snake_case>.sql`, next free number; seed data `V012__seed_stores.sql`.
   `ddl-auto` stays `validate`.
 - Tests: `@DataJpaTest` + Testcontainers (no H2), `@WebMvcTest` for controllers, `@SpringBootTest` for key flows
   only. Every endpoint gets a happy-path and an error-path test. Tests mirror the main packages.
